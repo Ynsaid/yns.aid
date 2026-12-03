@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';   
 import {
   SiHtml5, SiCss3, SiJavascript, SiTypescript, SiReact, SiNextdotjs, SiRedux,
   SiNodedotjs, SiExpress, SiMongodb, SiMysql, SiPostgresql, SiFirebase, SiSupabase,
@@ -64,7 +64,7 @@ type Skill = {
 };
 
 const Skills = () => {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); 
   const [skills, setSkills] = useState<Skill[]>([]);
 
   useEffect(() => {
@@ -95,7 +95,7 @@ const Skills = () => {
 
         <div className="grid md:grid-cols-3 gap-8">
           {Object.entries(skillCategories).map(([category, skills]) => (
-            <div key={category} className="bg-black/5 dark:bg-white/5 p-6 rounded-lg backdrop-blur-sm">
+            <div key={category} className=" p-6 rounded-lg backdrop-blur-sm">
               <h3 className="text-2xl font-semibold text-black dark:text-white mb-6 text-center">
               
                 {t(`skills.${category.toLowerCase()}`, category)}
@@ -110,11 +110,11 @@ const Skills = () => {
                   return (
                     <div key={skill.id} className="flex flex-col items-center gap-2">
                       {/* Icon square */}
-                      <div className="w-16 h-16 flex items-center justify-center bg-black/10 dark:bg-white/10 rounded-lg hover:bg-white/20 transition duration-300">
+                      <div className="w-16 h-16 flex items-center justify-center bg-black/5 dark:bg-white/5 rounded-lg hover:bg-white/20 transition duration-300">
                         {icon}
                       </div>
 
-        
+                      {/* Always-visible label */}
                       <span className="text-sm text-gray-600 dark:text-white text-center">{skill.name}</span>
                     </div>
                   );
