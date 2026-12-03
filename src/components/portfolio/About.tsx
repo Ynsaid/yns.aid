@@ -1,5 +1,5 @@
 import React from 'react';
-import Me from '../assets/profile.jpg';
+import Me from '../assets/me.jpg';
 import { useTranslation } from 'react-i18next';
 const About = () => {
   const { t } = useTranslation();
@@ -11,28 +11,32 @@ const About = () => {
         </h2>
 
         <div className="grid md:grid-cols-2 gap-12 items-center">
+
           <div>
             <p className="text-gray-600 dark:text-gray-300 text-[16px] leading-relaxed mb-8">
                 {t("aboutme.description")}
             </p>
 
-       
+          
             <div className="flex flex-row justify-start gap-6 flex-wrap">
               <div className="text-center p-4 w-40 bg-black/5 dark:bg-white/5 rounded-lg backdrop-blur-sm ">
-                <div className="text-xl font-bold text-blue-400">10+</div>
+                <div className="text-6xl font-bold text-white">10+</div>
                 <div className="text-gray-600 dark:text-white text-xxl">{t("aboutme.projectsCompleted")}</div>
               </div>
               <div className="text-center p-4 w-40 bg-black/5 dark:bg-white/5 rounded-lg backdrop-blur-sm ">
-                <div className="text-xl font-bold text-blue-400">3+</div>
+                <div className="text-6xl font-bold text-white">3+</div>
                 <div className="text-gray-600 dark:text-white text-xxl">{t("aboutme.yearsExperience")}</div>
               </div>
               
             </div>
           </div>
 
-    
+     
           <div className="relative flex justify-center items-center">
+            {/* Animated Glow Background */}
             <div className="absolute w-[360px] h-[360px] bg-gradient-to-tr from-blue-500 via-blue-500 to-blue-500 blur-3xl opacity-20 animate-pulse rounded-xl"></div>
+
+         
             <div className="relative w-80 h-80 animate-float">
               <img
                 src={Me}
