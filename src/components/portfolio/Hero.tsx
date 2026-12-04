@@ -1,26 +1,35 @@
 "use client";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "@/contexts/ThemeContext";
 import React from "react";
 import { AiOutlineWhatsApp } from "react-icons/ai";
 import { Button } from "@/components/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   ArrowDown,
+  ChevronDown,
+  Download,
   Facebook,
+  FileText,
   Github,
   Instagram,
   Linkedin,
-  Mail,
 } from "lucide-react";
 import { TypeAnimation } from "react-type-animation";
 
 const Hero = () => {
-  const { isDark, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
+
   const goToProjects = () => {
-    const projects = document.getElementById("portfolio") as HTMLElement;
-    projects.scrollIntoView({ behavior: "smooth" });
+    document
+      .getElementById("portfolio")
+      ?.scrollIntoView({ behavior: "smooth" });
   };
+
   return (
     <section
       id="home"
@@ -35,7 +44,7 @@ const Hero = () => {
                 key={i18n.language}
                 sequence={[
                   t("hero.name"), // Types Younes Aid
-                  2000, // Wait 1 second
+                  2000, // Wait 2 seconds
                   "", // Clears text
                   100,
                   t("hero.name"),
@@ -63,38 +72,73 @@ const Hero = () => {
             >
               <span className="relative z-10">{t("hero.seework")}</span>
             </Button>
-            
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className=" w-full sm:w-auto border-blue-300/60  dark:bg-white text-black dark:text-black hover:bg-blue-500/20 hover:text-white hover:border-blue-300/50"
-              aria-label="Download CV Button"
-            >
-              <a href="/cv.pdf" download="cv.pdf">
-              {t("hero.downloadcv")}
-              </a>
-            </Button>
-         
+
+            {/* CV Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full sm:w-auto border-blue-300/60 dark:bg-white text-black dark:text-black hover:bg-blue-500/20 hover:text-black dark:hover:text-black hover:border-blue-300/50"
+                  aria-label="Download CV Button"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {t("hero.downloadcv")}
+                  <ChevronDown className="h-4 w-4 ml-2" />
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent
+                align="center"
+                sideOffset={8}
+                className="min-w-[220px]"
+              >
+                <DropdownMenuItem asChild className="cursor-pointer">
+                  <a
+                    href="/cv.pdf"
+                    download="cv.pdf"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    CV - UI/UX Desinger
+                  </a>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="cursor-pointer">
+                  <a
+                    href="/cv_ai.pdf"
+                    download="cv_ai.pdf"
+                  >
+                    <FileText className="h-4 w-4 mr-2" />
+                    CV - AI Engineer
+                  </a>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
           <div className="flex justify-center md:flex gap-8">
             <a
               href="https://github.com/Ynsaid"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-blue-300 hover:text-blue-100 transition-colors"
               aria-label="Visit Younes Aid's Github profile"
             >
-              <Github className="h-6 w-6" aria-hidden="true"  />
+              <Github className="h-6 w-6" aria-hidden="true" />
             </a>
             <a
               href="https://www.linkedin.com/in/yyynsaid"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-blue-300 hover:text-blue-100 transition-colors"
               aria-label="Visit Younes Aid's Linkedin profile"
             >
-              <Linkedin className="h-6 w-6" aria-hidden="true"  />
+              <Linkedin className="h-6 w-6" aria-hidden="true" />
             </a>
             <a
               href="https://www.facebook.com/yyyns.aid"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-blue-300 hover:text-blue-100 transition-colors"
               aria-label="Visit Younes Aid's Facebook profile"
             >
@@ -102,12 +146,14 @@ const Hero = () => {
             </a>
             <a
               href="https://www.instagram.com/yns.aid/"
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-blue-300 hover:text-blue-100 transition-colors"
               aria-label="Visit Younes Aid's Instagram profile"
             >
               <Instagram className="h-6 w-6" aria-hidden="true" />
             </a>
-             <a
+            <a
               href="https://wa.me/213795065655"
               target="_blank"
               rel="noopener noreferrer"
