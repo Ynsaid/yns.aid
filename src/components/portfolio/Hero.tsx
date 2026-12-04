@@ -74,7 +74,7 @@ const Hero = () => {
             </Button>
 
             {/* CV Dropdown */}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button
                   size="lg"
