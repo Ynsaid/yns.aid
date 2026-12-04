@@ -72,5 +72,13 @@
     "email": "Email",
     "password": "Password",
     "signin": "Sign In"
-  }
+  },
+  "forgotPassword": {
+    "title": "Forgot Password?",
+    "subtitle": "Enter your email to reset your password.",  
+    "email": "Email",
+    "send": "Reset Password",
+    "backToLogin": "Back to Login",
+    "wait": "Please wait..."
+  } 
 }
