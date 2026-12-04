@@ -43,7 +43,7 @@ const Admin = () => {
   const { i18n } = useTranslation();
 
   const [activeTab, setActiveTab] = useState<
-    "overview" | "skills" | "projects" | "certificates" | "messages"
+    "overview" | "skills" | "projects" | "certificates" 
   >("overview");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -84,7 +84,7 @@ const Admin = () => {
   const [monthVisitorsData, setMonthVisitorsData] = useState<
     { name: string; count: number }[]
   >([]);
-  const [messages, setMessages] = useState<any[]>([]);
+  
 
   const getVisitorsByday = async () => {
     const { count, error } = await supabase
@@ -224,15 +224,6 @@ const fetchVisitorsCharts = async () => {
       await fetchVisitorsCharts();
     };
     fetchVisitors();
-  }, []);
-
-  useEffect(() => {
-    const fetchMessages = async () => {
-      const { data, error } = await supabase.from("messages").select("*");
-      if (error) console.error(error);
-      else setMessages(data || []);
-    };
-    fetchMessages();
   }, []);
 
   useEffect(() => {
@@ -494,8 +485,7 @@ const fetchVisitorsCharts = async () => {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "skills", label: "Skills", icon: Wrench },
     { id: "projects", label: "Projects", icon: FolderKanban },
-    { id: "certificates", label: "Certificates", icon: BadgeCheck },
-    { id: "messages", label: "Messages", icon: Mail },
+    { id: "certificates", label: "Certificates", icon: BadgeCheck }
   ] as const;
 
   const cardClass =
@@ -977,39 +967,6 @@ const fetchVisitorsCharts = async () => {
     </Card>
   );
 
-  const renderMessages = () => (
-    <Card className={`${cardClass} p-6`}>
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-semibold">Messages</h2>
-        <span className={`text-sm ${subtleText}`}>{messages.length} messages</span>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4">
-        {messages.length > 0 ? (
-          messages.map((msg, index) => (
-            <div
-              key={msg.id ?? index}
-              className={`${panelClass} rounded-xl p-4`}
-            >
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-2">
-                <h3 className="font-medium">{msg.name || "Unknown sender"}</h3>
-                <span className={`text-xs ${subtleText}`}>
-                  {msg.email || "No email"}
-                </span>
-              </div>
-              <p className={`text-sm whitespace-pre-wrap ${subtleText}`}>
-                {msg.message || "No message content"}
-              </p>
-            </div>
-          ))
-        ) : (
-          <div className="rounded-xl p-10 text-center border border-dashed border-slate-300 text-slate-500 dark:border-white/15 dark:text-slate-400">
-            No messages yet.
-          </div>
-        )}
-      </div>
-    </Card>
-  );
 
   const renderContent = () => {
     switch (activeTab) {
@@ -1021,8 +978,6 @@ const fetchVisitorsCharts = async () => {
         return renderProjects();
       case "certificates":
         return renderCertificates();
-      case "messages":
-        return renderMessages();
       default:
         return renderOverview();
     }
