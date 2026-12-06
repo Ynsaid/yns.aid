@@ -82,7 +82,7 @@ const Contact = () => {
 
           {/* Contact Form */}
           <form ref={form} onSubmit={sendEmail} className="space-y-6">
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="name" className="text-gray-600 dark:text-gray-300">
                 {t('contact.name')}
               </Label>
@@ -95,7 +95,7 @@ const Contact = () => {
               />
             </div>
 
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="email" className="text-gray-600 dark:text-gray-300">{
                 t('contact.email')
               }</Label>
@@ -110,7 +110,7 @@ const Contact = () => {
 
             </div>
             
-            <div>
+            <div className="space-y-2">
               <Label htmlFor="message" className="text-gray-600 dark:text-gray-300">{t('contact.message')}</Label>
               <textarea
                 id="message"
