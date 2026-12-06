@@ -1056,15 +1056,47 @@ const fetchVisitorsCharts = async () => {
           </div>
 
           <div className="p-4 border-t border-slate-200 dark:border-slate-800">
-            <Button
-              variant="outline"
-              className="w-full border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
-              onClick={handleLogout}
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
-            </Button>
-          </div>
+  <AlertDialog>
+    <AlertDialogTrigger asChild>
+      <Button
+        variant="outline"
+        className="w-full border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
+      >
+        <LogOut className="h-4 w-4 mr-2" />
+        Logout
+      </Button>
+    </AlertDialogTrigger>
+
+    <AlertDialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+
+      <AlertDialogHeader>
+        <AlertDialogTitle className="text-slate-900 dark:text-white">
+          Confirm Logout
+        </AlertDialogTitle>
+
+        <AlertDialogDescription>
+          Are you sure you want to log out of your account?
+        </AlertDialogDescription>
+      </AlertDialogHeader>
+
+      <AlertDialogFooter>
+        <AlertDialogCancel>
+          Cancel
+        </AlertDialogCancel>
+
+        <AlertDialogAction
+          onClick={handleLogout}
+          className="bg-red-600 text-white hover:bg-red-700"
+        >
+          <LogOut className="h-4 w-4 mr-2" />
+          Logout
+        </AlertDialogAction>
+      </AlertDialogFooter>
+
+    </AlertDialogContent>
+  </AlertDialog>
+</div>
+
         </aside>
 
         {mobileSidebarOpen && (
