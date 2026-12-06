@@ -1,44 +1,110 @@
+
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
+type Theme = "dark" | "light";
 
 type ThemeContextType = {
   isDark: boolean;
   toggleTheme: () => void;
 };
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const ThemeContext = createContext<
+  ThemeContextType | undefined
+>(undefined);
 
-export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
-  const [isDark, setIsDark] = useState(true);
+export const ThemeProvider = ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  const [theme, setTheme] = useState<Theme | null>(null);
+  const [systemIsDark, setSystemIsDark] = useState(true);
+  const [initialized, setInitialized] = useState(false);
+
+  const isDark =
+    theme === null ? systemIsDark : theme === "dark";
 
   useEffect(() => {
-    const theme = localStorage.getItem('theme');
-    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    
-    if (theme === 'dark' || (!theme && systemPrefersDark)) {
-      setIsDark(true);
-      document.documentElement.classList.add('dark');
-    } else {
-      setIsDark(false);
-      document.documentElement.classList.remove('dark');
+    const mediaQuery = window.matchMedia(
+      "(prefers-color-scheme: dark)"
+    );
+
+    let savedTheme: Theme | null = null;
+
+    try {
+      const stored = localStorage.getItem("theme");
+
+      if (stored === "dark" || stored === "light") {
+        savedTheme = stored;
+      }
+    } catch {
+      // Fall back to system preference
     }
+
+    setTheme(savedTheme);
+    setSystemIsDark(mediaQuery.matches);
+    setInitialized(true);
+
+    const handleSystemChange = (
+      event: MediaQueryListEvent
+    ) => {
+      setSystemIsDark(event.matches);
+    };
+
+    mediaQuery.addEventListener(
+      "change",
+      handleSystemChange
+    );
+
+    return () => {
+      mediaQuery.removeEventListener(
+        "change",
+        handleSystemChange
+      );
+    };
   }, []);
 
-  const toggleTheme = () => {
-    if (isDark) {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-      setIsDark(false);
-    } else {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-      setIsDark(true);
+  useEffect(() => {
+    if (!initialized) return;
+
+    document.documentElement.classList.toggle(
+      "dark",
+      isDark
+    );
+
+    if (theme !== null) {
+      try {
+        localStorage.setItem("theme", theme);
+      } catch {
+        // Theme still works without localStorage
+      }
     }
+  }, [theme, isDark, initialized]);
+
+  const toggleTheme = () => {
+    setTheme((previousTheme) => {
+      const currentTheme =
+        previousTheme ??
+        (systemIsDark ? "dark" : "light");
+
+      return currentTheme === "dark"
+        ? "light"
+        : "dark";
+    });
   };
 
   return (
-    <ThemeContext.Provider value={{ isDark, toggleTheme }}>
+    <ThemeContext.Provider
+      value={{ isDark, toggleTheme }}
+    >
       {children}
     </ThemeContext.Provider>
   );
@@ -46,8 +112,12 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);
+
   if (!context) {
-    throw new Error("useTheme must be used within a ThemeProvider");
+    throw new Error(
+      "useTheme must be used within a ThemeProvider"
+    );
   }
+
   return context;
 };
