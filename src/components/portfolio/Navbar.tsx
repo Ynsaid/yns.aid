@@ -137,7 +137,7 @@ const Navbar = () => {
   return (
     <nav
       dir="ltr"
-      className="fixed top-0 inset-x-0 w-full bg-gray-200/50 dark:bg-blue-900/20 backdrop-blur-lg border-b border-gray-300/50 dark:border-blue-400/20 z-50 transition-colors duration-300"
+      className="fixed top-0 inset-x-0 w-full bg-gray-200/50 dark:bg-blue-900/20 backdrop-blur-lg border-b border-gray-300/50 dark:border-blue-400/20 z-[60] transition-colors duration-300"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center py-4">
