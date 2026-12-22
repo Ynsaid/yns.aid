@@ -1,0 +1,16 @@
+# Younes Aid
+
+> Younes Aid is a full-stack developer and UI/UX designer in Algeria. His portfolio is available in English and Arabic.
+
+## Portfolio
+
+- [About Younes](https://yns-aid-9a62.vercel.app/#about): Background and experience.
+- [Services](https://yns-aid-9a62.vercel.app/#services): Web development, Android apps and UI/UX design.
+- [Skills](https://yns-aid-9a62.vercel.app/#skills): Programming languages, frameworks and design tools.
+- [Projects and certificates](https://yns-aid-9a62.vercel.app/#portfolio): Websites, mobile apps, AI projects and design work.
+- [Contact](https://yns-aid-9a62.vercel.app/#contact): Contact details and project inquiries.
+
+## Public profiles
+
+- [GitHub](https://github.com/Ynsaid): Source code and open-source projects.
+- [LinkedIn](https://www.linkedin.com/in/yyynsaid): Professional profile.
