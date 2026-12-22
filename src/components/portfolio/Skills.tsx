@@ -3,17 +3,48 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from 'react-i18next';
+
 import {
-  SiHtml5, SiCss3, SiJavascript, SiTypescript, SiReact, SiNextdotjs, SiRedux,
-  SiNodedotjs, SiExpress, SiMongodb, SiMysql, SiPostgresql, SiFirebase, SiSupabase,
-  SiTailwindcss, SiBootstrap, SiKotlin, SiPython, SiFigma, SiCanva, SiAdobeillustrator,
-  SiAdobephotoshop, SiGit, SiGithub, SiDocker, SiVite, SiFramer, SiJquery, SiLinux,
-  SiUbuntu, SiCplusplus, SiPhp, SiDart, SiFlutter, SiAndroidstudio
+  SiHtml5,
+  SiCss3,
+  SiJavascript,
+  SiTypescript,
+  SiReact,
+  SiNextdotjs,
+  SiRedux,
+  SiNodedotjs,
+  SiExpress,
+  SiMongodb,
+  SiMysql,
+  SiPostgresql,
+  SiFirebase,
+  SiSupabase,
+  SiTailwindcss,
+  SiBootstrap,
+  SiKotlin,
+  SiPython,
+  SiFigma,
+  SiCanva,
+  SiAdobeillustrator,
+  SiAdobephotoshop,
+  SiGit,
+  SiGithub,
+  SiDocker,
+  SiVite,
+  SiFramer,
+  SiJquery,
+  SiLinux,
+  SiUbuntu,
+  SiCplusplus,
+  SiPhp,
+  SiDart,
+  SiFlutter,
+  SiAndroidstudio,
 } from 'react-icons/si';
+
 import { RiJavaLine } from 'react-icons/ri';
 import { BsFiletypeXml } from 'react-icons/bs';
 import { FaTools, FaCode } from 'react-icons/fa';
-
 
 // Mapping of skill names to their corresponding icons
 const skillIcons: Record<string, JSX.Element> = {
@@ -84,6 +115,7 @@ const SkillCard = ({ skill }: { skill: Skill }) => {
       <div className="w-16 h-16 flex items-center justify-center bg-black/5 dark:bg-white/5 rounded-lg hover:bg-black/10 dark:hover:bg-white/20 transition duration-300">
         {icon}
       </div>
+
       <span className="text-sm text-gray-600 dark:text-white text-center whitespace-nowrap">
         {skill.name}
       </span>
@@ -102,11 +134,14 @@ const MarqueeRow = ({
 }) => {
   if (skills.length === 0) return null;
 
- 
-  const half = useMemo(() => {
-    const repeats = Math.max(1, Math.ceil(MIN_ITEMS_PER_HALF / skills.length));
-    return Array.from({ length: repeats }, () => skills).flat();
-  }, [skills]);
+  const repeats = Math.ceil(
+    MIN_ITEMS_PER_HALF / skills.length
+  );
+
+  const half = Array.from(
+    { length: repeats },
+    () => skills
+  ).flat();
 
   return (
     <div
@@ -127,9 +162,15 @@ const MarqueeRow = ({
         }}
       >
         {[0, 1].map((copy) => (
-          <div key={copy} className="flex shrink-0" aria-hidden={copy === 1}>
+          <div
+            key={copy}
+            className="flex shrink-0"
+          >
             {half.map((skill, i) => (
-              <SkillCard key={`${copy}-${skill.id}-${i}`} skill={skill} />
+              <SkillCard
+                key={`${copy}-${skill.id}-${i}`}
+                skill={skill}
+              />
             ))}
           </div>
         ))}
@@ -140,11 +181,15 @@ const MarqueeRow = ({
 
 const Skills = () => {
   const { t } = useTranslation();
+
   const [skills, setSkills] = useState<Skill[]>([]);
 
   useEffect(() => {
     const fetchSkills = async () => {
-      const { data, error } = await supabase.from('skills').select('*');
+      const { data, error } = await supabase
+        .from('skills')
+        .select('*');
+
       if (error) {
         console.error('Error fetching skills:', error);
       } else {
@@ -158,27 +203,44 @@ const Skills = () => {
   // Split skills across the 3 rows in turn
   const rows = useMemo(() => {
     const result: Skill[][] = ROWS.map(() => []);
-    skills.forEach((skill, i) => result[i % ROWS.length].push(skill));
+
+    skills.forEach((skill, i) => {
+      result[i % ROWS.length].push(skill);
+    });
+
     return result;
   }, [skills]);
 
   return (
-    <section id="skills" className="py-20 px-4 bg-white dark:bg-blue-900/20">
+    <section
+      id="skills"
+      className="py-20 px-4 bg-white dark:bg-blue-900/20"
+    >
       <style>{`
         @keyframes marquee-scroll {
-          from { transform: translateX(0); }
-          to   { transform: translateX(-50%); }
+          from {
+            transform: translateX(0);
+          }
+
+          to {
+            transform: translateX(-50%);
+          }
         }
+
         .marquee-track {
           animation-name: marquee-scroll;
           animation-timing-function: linear;
           animation-iteration-count: infinite;
         }
+
         .marquee-mask:hover .marquee-track {
           animation-play-state: paused;
         }
+
         @media (prefers-reduced-motion: reduce) {
-          .marquee-track { animation: none; }
+          .marquee-track {
+            animation: none;
+          }
         }
       `}</style>
 
@@ -187,7 +249,22 @@ const Skills = () => {
           {t('skills.title')}
         </h2>
 
-        <div className="flex flex-col gap-6">
+        {/* Accessible skills list */}
+        {skills.length > 0 && (
+          <ul className="sr-only">
+            {skills.map((skill) => (
+              <li key={skill.id}>
+                {skill.name}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Visual animation hidden from screen readers */}
+        <div
+          aria-hidden="true"
+          className="flex flex-col gap-6"
+        >
           {ROWS.map((row, i) => (
             <MarqueeRow
               key={i}
