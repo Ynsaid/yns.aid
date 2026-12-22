@@ -1,0 +1,28 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Younes Aid"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:yns-aid-9a62.vercel.app:cv:uiux",
+      "displayName": "Younes Aid — UI/UX Design CV",
+      "type": "application/pdf",
+      "url": "https://yns-aid-9a62.vercel.app/cv.pdf",
+      "representativeQueries": [
+        "Where can I download Younes Aid's UI/UX design CV?",
+        "أين أجد السيرة الذاتية ليونس عايد في تصميم واجهات المستخدم؟"
+      ]
+    },
+    {
+      "identifier": "urn:air:yns-aid-9a62.vercel.app:cv:ai",
+      "displayName": "Younes Aid — AI Engineering CV",
+      "type": "application/pdf",
+      "url": "https://yns-aid-9a62.vercel.app/cv_ai.pdf",
+      "representativeQueries": [
+        "Where can I download Younes Aid's AI engineering CV?",
+        "أين أجد السيرة الذاتية ليونس عايد في هندسة الذكاء الاصطناعي؟"
+      ]
+    }
+  ]
+}
