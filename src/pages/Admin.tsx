@@ -332,52 +332,78 @@ const fetchVisitorsCharts = async () => {
     }
   };
 
-  const handleAddProject = async () => {
-    if (newProject.title && newProject.description) {
-      let imageUrl = newProject.image;
+const handleAddProject = async () => {
+  const title = newProject.title.trim();
+  const description = newProject.description.trim();
 
-      if (imageFile) {
-        const uploadedUrl = await uploadImageAndGetName(imageFile);
-        if (uploadedUrl) {
-          imageUrl = uploadedUrl;
-        } else {
-          console.error("Failed to upload image");
-          return;
-        }
+  if (!title || !description) {
+    window.alert("عنوان المشروع والوصف مطلوبان");
+    return;
+  }
+
+  let imageUrl = "";
+
+  try {
+    if (imageFile) {
+      const uploadedImage =
+        await uploadImageAndGetName(imageFile);
+
+      if (!uploadedImage) {
+        window.alert("فشل رفع الصورة");
+        return;
       }
 
-      const payload = {
-        ...newProject,
-        image: imageUrl,
-        technologies: newProject.technologies
-          .split(",")
-          .map((t) => t.trim()),
-      };
-
-      const { data, error } = await supabase
-        .from("projects")
-        .insert([payload])
-        .select();
-
-      if (error) {
-        console.error("Error inserting project:", error.message);
-      } else if (data) {
-        setProjects([...projects, data[0]]);
-        setNewProject({
-          title: "",
-          description: "",
-          description_ar: "",
-          image: "",
-          technologies: "",
-          liveUrl: "",
-          type: "",
-          githubUrl: "",
-        });
-        setImageFile(null);
-        setIsAddingProject(false);
-      }
+      imageUrl = uploadedImage;
     }
-  };
+
+    const payload = {
+      ...newProject,
+      title,
+      description,
+      image: imageUrl,
+      technologies: newProject.technologies
+        .split(",")
+        .map((tech) => tech.trim())
+        .filter(Boolean),
+    };
+
+    const { data, error } = await supabase
+      .from("projects")
+      .insert(payload)
+      .select()
+      .single();
+
+    if (error || data?.id == null) {
+      window.alert(
+        "تعذر تأكيد إضافة المشروع. راجع السجل والملف " +
+          imageUrl
+      );
+      return;
+    }
+
+    setProjects((previous) => [data, ...previous]);
+
+    setNewProject({
+      title: "",
+      description: "",
+      description_ar: "",
+      image: "",
+      technologies: "",
+      liveUrl: "",
+      type: "",
+      githubUrl: "",
+    });
+
+    setImageFile(null);
+    setEditingProjectId(null);
+    setIsEditingProject(false);
+    setIsAddingProject(false);
+  } catch {
+    window.alert(
+      "تعذر إكمال العملية. راجع الملف " + imageUrl
+    );
+  }
+};
 
   const handleEditProject = (id: number) => {
     const projectToEdit = projects.find((project) => project.id === id);
