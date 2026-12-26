@@ -629,60 +629,59 @@ const Portfolio = () => {
       </section>
 
       <AnimatePresence>
-        {previewFile && (
+          {previewFile && (
+        <dialog
+          ref={dialog}
+          onCancel={() => setPreviewFile(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setPreviewFile(null);
+            }
+          }}
+          aria-label={
+            ar
+              ? "معاينة الشهادة"
+              : "Certificate preview"
+          }
+          className="m-auto w-[92vw] max-w-5xl
+          rounded-xl p-0 backdrop:bg-black/75"
+        >
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 sm:p-6"
-            onClick={() => setPreviewFile(null)}
+            className="bg-white p-4 text-slate-900
+            dark:bg-slate-900 dark:text-white"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-5xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col"
-              onClick={(e) => e.stopPropagation()}
+            <button
+              type="button"
+              onClick={() => setPreviewFile(null)}
+              aria-label={ar ? "إغلاق" : "Close"}
+              className="mb-4 rounded-full p-2"
             >
-              <div className="flex justify-between items-center p-4 border-b dark:border-gray-800 bg-white dark:bg-gray-900 z-10">
-                <h3 className="font-semibold text-lg text-black dark:text-white flex items-center gap-2">
-                  {previewFile.type === "pdf" ? (
-                    <FileText className="w-5 h-5 text-blue-500" />
-                  ) : (
-                    <ImageIcon className="w-5 h-5 text-blue-500" />
-                  )}
-                  Certificate Preview
-                </h3>
+              <X />
+            </button>
 
-                <button
-                  onClick={() => setPreviewFile(null)}
-                  className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-                  aria-label="Preview Certificate Button"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="flex-grow overflow-auto bg-gray-100 dark:bg-gray-950 p-4 sm:p-8 flex justify-center items-center">
-                {previewFile.type === "pdf" ? (
-                  <iframe
-                    src={`${previewFile.url}#view=FitH`}
-                    className="w-full h-[70vh] sm:h-[75vh] rounded-lg shadow-inner bg-white dark:bg-gray-900 border dark:border-gray-800"
-                    title="PDF Preview"
-                  />
-                ) : (
-                  <img
-                    src={previewFile.url}
-                    alt="Certificate Preview"
-                    className="max-w-full max-h-[70vh] sm:max-h-[75vh] object-contain rounded-lg shadow-md"
-                  />
-                )}
-              </div>
-            </motion.div>
+            {previewFile.type === "pdf" ? (
+              <iframe
+                src={previewFile.url}
+                title="PDF"
+                className="h-[75vh] w-full"
+              />
+            ) : (
+              <img
+                src={previewFile.url}
+                alt={
+                  ar ? "الشهادة" : "Certificate"
+                }
+                className="mx-auto max-h-[75vh]
+                object-contain"
+              />
+            )}
           </div>
-        )}
-      </AnimatePresence>
-    </>
-  );
+        </dialog>
+      )}
+    </>
+  );
 };
 
+export default Portfolio;
 
-export default Portfolio; 
+
