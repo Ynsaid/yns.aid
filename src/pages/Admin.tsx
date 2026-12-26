@@ -1,37 +1,28 @@
-"use client";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import React, { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+
+import { useTranslation } from "react-i18next";
+
 import {
   Plus,
   Edit,
   Trash2,
   LogOut,
+  Menu,
+  X,
   Award,
   LayoutDashboard,
   Wrench,
   FolderKanban,
   BadgeCheck,
-  Mail,
   BarChart3,
-  Menu,
-  X,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase";
-import { useTranslation } from "react-i18next";
+
 import {
   ResponsiveContainer,
   LineChart,
@@ -41,1254 +32,1585 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
-const Admin = () => {
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { supabase } from "@/lib/supabase";
+
+// TYPES
+
+type Kind = "skills" | "projects" | "certificates";
+
+type Tab = Kind | "overview";
+
+type Row = {
+  id: number | string;
+  name?: string;
+  category?: string;
+  level?: number;
+  title?: string;
+  description?: string;
+  description_ar?: string;
+  image?: string | null;
+  type?: string;
+  technologies?: string[] | string;
+  liveUrl?: string;
+  githubUrl?: string;
+};
+
+type Stats = {
+  total: number;
+  months: number[];
+  days: number[];
+};
+
+// STORAGE CONFIGURATION
+
+const buckets = {
+  projects: "project-images",
+  certificates: "Certificates",
+};
+
+const extensions: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "application/pdf": "pdf",
+};
+
+// SHARED STYLES
+
+const panel =
+  "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900";
+
+const input =
+  "w-full min-w-0 rounded-md border border-slate-300 bg-white p-2 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
+
+const blue =
+  "bg-blue-600 text-white hover:bg-blue-700";
+
+// PAGE VIEW STATISTICS
+
+async function readStats(
+  signal: AbortSignal
+): Promise<Stats> {
+  const views = () => supabase.from("Visitors");
+
+  const { count, error } = await views()
+    .select("visited_at", {
+      count: "exact",
+      head: true,
+    })
+    .abortSignal(signal);
+
+  if (error || count == null) {
+    throw new Error("Failed to count page views");
+  }
+
+  // Algeria UTC+1
+  const hour = 3600000;
+
+  const now = new Date(Date.now() + hour);
+
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+
+  const start = (value: number) =>
+    new Date(
+      Date.UTC(value, 0, 1) - hour
+    ).toISOString();
+
+  const months = Array<number>(12).fill(0);
+
+  const days = Array<number>(
+    new Date(
+      Date.UTC(year, month + 1, 0)
+    ).getUTCDate()
+  ).fill(0);
+
+  let offset = 0;
+  let total = count;
+
+  while (offset < total) {
+    const result = await views()
+      .select(
+        "visited_at",
+        offset ? {} : { count: "exact" }
+      )
+      .gte("visited_at", start(year))
+      .lt("visited_at", start(year + 1))
+      .order("visited_at")
+      .range(offset, offset + 999)
+      .abortSignal(signal);
+
+    if (result.error || !result.data) {
+      throw new Error("Failed to load statistics");
+    }
+
+    if (!offset) {
+      if (result.count == null) {
+        throw new Error("Missing statistics count");
+      }
+
+      total = result.count;
+    }
+
+    if (!result.data.length && offset < total) {
+      throw new Error("Incomplete statistics");
+    }
+
+    for (const row of result.data) {
+      if (offset >= total) break;
+
+      const date = new Date(
+        Date.parse(row.visited_at) + hour
+      );
+
+      if (date.getUTCFullYear() !== year) {
+        throw new Error("Invalid date");
+      }
+
+      months[date.getUTCMonth()]++;
+
+      if (date.getUTCMonth() === month) {
+        days[date.getUTCDate() - 1]++;
+      }
+
+      offset++;
+    }
+  }
+
+  return {
+    total: count,
+    months,
+    days,
+  };
+}
+
+// LOAD DATABASE RECORDS
+
+async function loadRows(
+  table: Kind,
+  signal: AbortSignal
+) {
+  const rows: Row[] = [];
+
+  let total = Infinity;
+
+  while (rows.length < total) {
+    const offset = rows.length;
+
+    const result = await supabase
+      .from(table)
+      .select(
+        "*",
+        offset ? {} : { count: "exact" }
+      )
+      .order("id", { ascending: false })
+      .range(offset, offset + 999)
+      .abortSignal(signal)
+      .returns<Row[]>();
+
+    if (result.error || !result.data) {
+      throw new Error("Failed to load records");
+    }
+
+    if (!offset) {
+      total = result.count ?? result.data.length;
+    }
+
+    if (!result.data.length && offset < total) {
+      throw new Error("Incomplete records");
+    }
+
+    rows.push(...result.data);
+  }
+
+  return rows;
+}
+
+// REUSABLE CHART
+
+function Chart({
+  title,
+  values,
+  color,
+}: {
+  title: string;
+  values: number[];
+  color: string;
+}) {
+  const data = values.map((count, index) => ({
+    name: String(index + 1),
+    count,
+  }));
+
+  return (
+    <section className={panel + " min-w-0"}>
+      <h3 className="mb-4 font-semibold">
+        {title}
+      </h3>
+
+      <div dir="ltr" className="h-64">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+        >
+          <LineChart data={data}>
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#94a3b840"
+            />
+
+            <XAxis dataKey="name" />
+
+            <YAxis
+              allowDecimals={false}
+              width={42}
+            />
+
+            <Tooltip />
+
+            <Line
+              type="monotone"
+              dataKey="count"
+              stroke={color}
+              strokeWidth={2}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  );
+}
+
+// ADMIN COMPONENT
+
+export default function Admin() {
   const { i18n } = useTranslation();
 
-  const [activeTab, setActiveTab] = useState<
-    "overview" | "skills" | "projects" | "certificates" 
-  >("overview");
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const ar = i18n.dir() === "rtl";
 
-  const [skills, setSkills] = useState<any[]>([]);
-  const [isAddingSkill, setIsAddingSkill] = useState(false);
-  const [newSkill, setNewSkill] = useState({
-    name: "",
-    category: "",
-    level: 0,
-  });
-  const [editingSkillId, setEditingSkillId] = useState<number | null>(null);
+  const t = (en: string, arabic: string) =>
+    ar ? arabic : en;
 
-  const [projects, setProjects] = useState<any[]>([]);
-  const [isAddingProject, setIsAddingProject] = useState(false);
-  const [isEditingProject, setIsEditingProject] = useState(false);
-  const [editingProjectId, setEditingProjectId] = useState<number | null>(null);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [newProject, setNewProject] = useState({
-    title: "",
-    description: "",
-    description_ar: "",
-    image: "",
-    technologies: "",
-    liveUrl: "",
-    type: "",
-    githubUrl: "",
+  // GENERAL STATE
+
+  const [tab, setTab] = useState<Tab>("overview");
+
+  const [menu, setMenu] = useState(false);
+
+  const [rows, setRows] = useState<
+    Record<Kind, Row[]>
+  >({
+    skills: [],
+    projects: [],
+    certificates: [],
   });
 
-  const [certificates, setCertificates] = useState<any[]>([]);
-  const [isAddingCertificate, setIsAddingCertificate] = useState(false);
-  const [newCertificate, setNewCertificate] = useState({ title: "" });
-  const [certFile, setCertFile] = useState<File | null>(null);
+  const [load, setLoad] = useState<
+    "loading" | "error" | "ready"
+  >("loading");
 
-  const [visitorsCount, setVisitorsCount] = useState<number | null>(null);
-  const [yearVisitorsData, setYearVisitorsData] = useState<
-    { name: string; count: number }[]
-  >([]);
-  const [monthVisitorsData, setMonthVisitorsData] = useState<
-    { name: string; count: number }[]
-  >([]);
-  
+  const [retry, setRetry] = useState(0);
 
-  const getVisitorsByday = async () => {
-    const { count, error } = await supabase
-      .from("Visitors")
-      .select("*", { count: "exact", head: true });
+  // STATISTICS STATE
 
-    if (error) {
-      console.error(error);
-      return 0;
+  const [stats, setStats] =
+    useState<Stats | null>(null);
+
+  const [statsError, setStatsError] =
+    useState(false);
+
+  const [statsRetry, setStatsRetry] =
+    useState(0);
+
+  // EDITOR STATE
+
+  const [editor, setEditor] = useState<{
+    row?: Row;
+    key: number;
+  } | null>(null);
+
+  const serial = useRef(0);
+
+  const dirty = useRef(false);
+
+  const [notice, setNotice] = useState("");
+
+  const [saving, setSaving] = useState(false);
+
+  const busy = useRef(false);
+
+  const [warning, setWarning] =
+    useState(false);
+
+  // LOAD CONTENT
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoad("loading");
+
+    Promise.all([
+      loadRows("skills", controller.signal),
+      loadRows("projects", controller.signal),
+      loadRows("certificates", controller.signal),
+    ])
+      .then(([skills, projects, certificates]) => {
+        if (controller.signal.aborted) return;
+
+        setRows({
+          skills,
+          projects,
+          certificates,
+        });
+
+        setLoad("ready");
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setLoad("error");
+        }
+      });
+
+    return () => controller.abort();
+  }, [retry]);
+
+  // LOAD STATISTICS
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setStatsError(false);
+
+    readStats(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setStats(result);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setStatsError(true);
+        }
+      });
+
+    return () => controller.abort();
+  }, [statsRetry]);
+
+  // LOGOUT
+
+  const logout = useCallback(
+    async (idle: boolean) => {
+      if (busy.current) return;
+
+      busy.current = true;
+      setSaving(true);
+
+      try {
+        const { error } =
+          await supabase.auth.signOut({
+            scope: idle ? "local" : "global",
+          });
+
+        if (error) throw error;
+
+        window.location.replace("/login");
+      } catch {
+        busy.current = false;
+        setSaving(false);
+
+        setNotice(
+          ar
+            ? "تعذر تسجيل الخروج"
+            : "Sign out failed"
+        );
+      }
+    },
+    [ar]
+  );
+
+  // AUTOMATIC LOGOUT AFTER INACTIVITY
+
+  useEffect(() => {
+    let warningTimer: number;
+    let logoutTimer: number;
+
+    function clear() {
+      window.clearTimeout(warningTimer);
+      window.clearTimeout(logoutTimer);
     }
-    return count || 0;
-  };
 
-const fetchVisitorsCharts = async () => {
-  try {
-    const now = new Date();
-    const year = now.getFullYear();
-    const currentMonth = now.getMonth();
+    function reset() {
+      clear();
 
-    const monthNames = [
-      "Jan", "Feb", "Mar", "Apr",
-      "May", "Jun", "Jul", "Aug",
-      "Sep", "Oct", "Nov", "Dec",
+      setWarning(false);
+
+      warningTimer = window.setTimeout(() => {
+        setWarning(true);
+      }, 9 * 60 * 1000);
+
+      logoutTimer = window.setTimeout(() => {
+        if (busy.current) {
+          reset();
+        } else {
+          void logout(true);
+        }
+      }, 10 * 60 * 1000);
+    }
+
+    const events = [
+      "pointerdown",
+      "keydown",
+      "wheel",
+      "input",
     ];
 
-    // Boundaries follow the browser's local timezone.
-    const toISO = (
-      month: number,
-      day: number = 1
-    ): string => new Date(year, month, day).toISOString();
+    reset();
 
-    const countVisits = async (
-      start: string,
-      end: string
-    ): Promise<number> => {
-      const { count, error } = await supabase
-        .from("Visitors")
-        .select("*", { count: "exact", head: true })
-        .gte("visited_at", start)
-        .lt("visited_at", end);
-
-      if (error) {
-        console.error("Visitors count query failed:", {
-          start,
-          end,
-          error,
-        });
-
-        throw error;
-      }
-
-      if (count === null) {
-        throw new Error("Visitors query returned no count.");
-      }
-
-      return count;
-    };
-
-    const daysInMonth = new Date(
-      year,
-      currentMonth + 1,
-      0
-    ).getDate();
-
-    const [yearChart, monthChart] = await Promise.all([
-      Promise.all(
-        monthNames.map(async (name, monthIndex) => ({
-          name,
-          count: await countVisits(
-            toISO(monthIndex),
-            toISO(monthIndex + 1)
-          ),
-        }))
-      ),
-
-      Promise.all(
-        Array.from({ length: daysInMonth }, (_, index) => index + 1)
-          .map(async (day) => ({
-            name: String(day),
-            count: await countVisits(
-              toISO(currentMonth, day),
-              toISO(currentMonth, day + 1)
-            ),
-          }))
-      ),
-    ]);
-
-    setYearVisitorsData(yearChart);
-    setMonthVisitorsData(monthChart);
-
-    console.table(yearChart);
-    console.log("Visitors charts summary:", {
-      year,
-      currentMonth: monthNames[currentMonth],
-      currentMonthFromYearChart: yearChart[currentMonth].count,
-      currentMonthFromDailyChart: monthChart.reduce(
-        (total, day) => total + day.count,
-        0
-      ),
-    });
-  } catch (error) {
-    console.error("Error fetching visitors charts:", error);
-  }
-};
-
-  useEffect(() => {
-    const fetchSkills = async () => {
-      const { data, error } = await supabase.from("skills").select("*");
-      if (error) console.error(error);
-      else setSkills(data || []);
-    };
-    fetchSkills();
-  }, []);
-
-  useEffect(() => {
-    const fetchProjects = async () => {
-      const { data, error } = await supabase.from("projects").select("*");
-      if (error) console.error(error);
-      else setProjects(data || []);
-    };
-    fetchProjects();
-  }, []);
-
-  useEffect(() => {
-    const fetchCertificates = async () => {
-      const { data, error } = await supabase.from("certificates").select("*");
-      if (error) console.error(error);
-      else setCertificates(data || []);
-    };
-    fetchCertificates();
-  }, []);
-
-  useEffect(() => {
-    const fetchVisitors = async () => {
-      const count = await getVisitorsByday();
-      setVisitorsCount(count);
-      await fetchVisitorsCharts();
-    };
-    fetchVisitors();
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      handleLogout();
-    }, 600000);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    window.location.href = "/login";
-  };
-
-  const handleAddSkill = async () => {
-    if (newSkill.name && newSkill.category) {
-      const { data, error } = await supabase
-        .from("skills")
-        .insert([newSkill])
-        .select();
-
-      if (error) {
-        console.error(error);
-      } else if (data) {
-        setSkills([...skills, data[0]]);
-        setNewSkill({ name: "", category: "", level: 0 });
-        setIsAddingSkill(false);
-      }
-    }
-  };
-
-  const handleUpdateSkill = async () => {
-    if (editingSkillId !== null && newSkill.name && newSkill.category) {
-      const { error } = await supabase
-        .from("skills")
-        .update(newSkill)
-        .eq("id", editingSkillId);
-
-      if (error) {
-        console.error(error);
-      } else {
-        const updatedSkills = skills.map((skill) =>
-          skill.id === editingSkillId
-            ? { ...newSkill, id: editingSkillId }
-            : skill
-        );
-        setSkills(updatedSkills);
-        setNewSkill({ name: "", category: "", level: 0 });
-        setEditingSkillId(null);
-        setIsAddingSkill(false);
-      }
-    }
-  };
-
-  const handleDeleteSkill = async (id: number) => {
-    const { error } = await supabase.from("skills").delete().eq("id", id);
-    if (error) console.error(error);
-    else setSkills(skills.filter((skill) => skill.id !== id));
-  };
-
-  const handleEditSkill = (id: number) => {
-    const skillToEdit = skills.find((skill) => skill.id === id);
-    if (skillToEdit) {
-      setNewSkill(skillToEdit);
-      setEditingSkillId(id);
-      setIsAddingSkill(true);
-      setActiveTab("skills");
-    }
-  };
-
-  const uploadImageAndGetName = async (
-    file: File,
-    bucket: string = "project-images"
-  ): Promise<string | null> => {
-    try {
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(fileName, file, {
-          cacheControl: "3600",
-          upsert: false,
-        });
-
-      if (uploadError) {
-        console.error("Upload error:", uploadError);
-        throw uploadError;
-      }
-
-      return fileName;
-    } catch (error) {
-      console.error("Error in uploadImageAndGetName:", error);
-      return null;
-    }
-  };
-
-const handleAddProject = async () => {
-  const title = newProject.title.trim();
-  const description = newProject.description.trim();
-
-  if (!title || !description) {
-    window.alert("عنوان المشروع والوصف مطلوبان");
-    return;
-  }
-
-  let imageUrl = "";
-
-  try {
-    if (imageFile) {
-      const uploadedImage =
-        await uploadImageAndGetName(imageFile);
-
-      if (!uploadedImage) {
-        window.alert("فشل رفع الصورة");
-        return;
-      }
-
-      imageUrl = uploadedImage;
-    }
-
-    const payload = {
-      ...newProject,
-      title,
-      description,
-      image: imageUrl,
-      technologies: newProject.technologies
-        .split(",")
-        .map((tech) => tech.trim())
-        .filter(Boolean),
-    };
-
-    const { data, error } = await supabase
-      .from("projects")
-      .insert(payload)
-      .select()
-      .single();
-
-    if (error || data?.id == null) {
-      window.alert(
-        "تعذر تأكيد إضافة المشروع. راجع السجل والملف " +
-          imageUrl
-      );
-      return;
-    }
-
-    setProjects((previous) => [data, ...previous]);
-
-    setNewProject({
-      title: "",
-      description: "",
-      description_ar: "",
-      image: "",
-      technologies: "",
-      liveUrl: "",
-      type: "",
-      githubUrl: "",
+    events.forEach((event) => {
+      window.addEventListener(event, reset);
     });
 
-    setImageFile(null);
-    setEditingProjectId(null);
-    setIsEditingProject(false);
-    setIsAddingProject(false);
-  } catch {
-    window.alert(
-      "تعذر إكمال العملية. راجع الملف " + imageUrl
-    );
-  }
-};
+    return () => {
+      clear();
 
-  const handleEditProject = (id: number) => {
-    const projectToEdit = projects.find((project) => project.id === id);
-    if (projectToEdit) {
-      setImageFile(null);
-      setNewProject({
-        title: projectToEdit.title,
-        description: projectToEdit.description,
-        description_ar: projectToEdit.description_ar || "",
-        image: projectToEdit.image || "",
-        technologies: Array.isArray(projectToEdit.technologies)
-          ? projectToEdit.technologies.join(", ")
-          : projectToEdit.technologies || "",
-        liveUrl: projectToEdit.liveUrl || "",
-        type: projectToEdit.type || "",
-        githubUrl: projectToEdit.githubUrl || "",
+      events.forEach((event) => {
+        window.removeEventListener(event, reset);
       });
-      setEditingProjectId(id);
-      setIsEditingProject(true);
-      setIsAddingProject(true);
-      setActiveTab("projects");
-    }
-  };
+    };
+  }, [logout]);
 
+  // RESET EDITOR
 
-const handleUpdateProject = async () => {
-  if (editingProjectId === null) return;
+  function closeEditor() {
+    setEditor(null);
+    dirty.current = false;
+  }
 
-  let imageUrl = newProject.image;
+  // OPEN TAB OR EDITOR
 
-  if (imageFile) {
-    const uploaded = await uploadImageAndGetName(imageFile);
+  function open(
+    next: Tab,
+    edit = false,
+    row?: Row
+  ) {
+    if (busy.current) return;
 
-    if (!uploaded) {
-      window.alert("فشل رفع الصورة. لم يتم تعديل المشروع.");
+    if (
+      dirty.current &&
+      !window.confirm(
+        t(
+          "Discard unsaved changes?",
+          "هل تريد تجاهل التعديلات غير المحفوظة؟"
+        )
+      )
+    ) {
       return;
     }
 
-    imageUrl = uploaded;
+    closeEditor();
+
+    setMenu(false);
+    setNotice("");
+    setTab(next);
+
+    if (edit) {
+      setEditor({
+        row,
+        key: ++serial.current,
+      });
+    }
   }
 
-  const updatedData = {
-    ...newProject,
-    image: imageUrl,
-    technologies: newProject.technologies
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean),
-  };
+  // PREVENT DUPLICATE REQUESTS
 
-  const { data: saved, error } = await supabase
-    .from("projects")
-    .update(updatedData)
-    .eq("id", editingProjectId)
-    .select()
-    .single();
-
-  if (error || !saved || saved.id !== editingProjectId) {
-    window.alert("تعذّر تأكيد الحفظ. راجع المشروع قبل إعادة المحاولة.");
-    return;
-  }
-
-  setProjects((previous) =>
-    previous.map((p) => p.id === saved.id ? saved : p)
-  );
-
-  setEditingProjectId(null);
-  setIsEditingProject(false);
-  setIsAddingProject(false);
-  setImageFile(null);
-
-  setNewProject({
-    title: "",
-    description: "",
-    description_ar: "",
-    image: "",
-    technologies: "",
-    liveUrl: "",
-    type: "",
-    githubUrl: "",
-  });
-};
-  const handleDeleteProject = async (id: number) => {
-  if (editingProjectId === id) {
-    window.alert("ألغِ تعديل المشروع أولًا");
-    return;
-  }
-
-  if (!window.confirm("هل تريد حذف هذا المشروع؟")) {
-    return;
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from("projects")
-      .delete()
-      .eq("id", id)
-      .select("id, image")
-      .single();
-
-    if (error || !data || data.id !== id) {
-      window.alert("تعذر تأكيد حذف المشروع");
+  async function run(
+    task: () => Promise<void>
+  ) {
+    if (busy.current || load !== "ready") {
       return;
     }
 
-    setProjects((previous) =>
-      previous.filter((project) => project.id !== id)
-    );
+    busy.current = true;
 
-    const imageName = data.image;
+    setSaving(true);
+    setNotice("");
 
-    if (!imageName) return;
+    try {
+      await task();
+    } catch {
+      setNotice(
+        t(
+          "Change not confirmed. Refresh before retrying.",
+          "تعذر تأكيد العملية. راجع البيانات قبل إعادة المحاولة."
+        )
+      );
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
 
-    const { data: references, error: checkError } =
-      await supabase
-        .from("projects")
+  // REMOVE UNUSED STORAGE FILES
+
+  async function clean(
+    table: Exclude<Kind, "skills">,
+    path?: string | null
+  ) {
+    if (!path) return;
+
+    try {
+      if (!/^[\w-]+\.[a-z0-9]+$/i.test(path)) {
+        throw new Error("Invalid file path");
+      }
+
+      const result = await supabase
+        .from(table)
         .select("id")
-        .eq("image", imageName)
+        .eq("image", path)
         .limit(1);
 
-    if (checkError || !references) {
-      window.alert("تعذر التحقق من الصورة القديمة");
+      if (result.error || !result.data) {
+        throw new Error("Reference check failed");
+      }
+
+      // Preserve shared files
+      if (result.data.length > 0) return;
+
+      const removed = await supabase.storage
+        .from(buckets[table])
+        .remove([path]);
+
+      if (
+        removed.error ||
+        !removed.data?.length
+      ) {
+        throw new Error("Storage removal failed");
+      }
+    } catch {
+      setNotice(
+        t(
+          "Record changed. Check storage for ",
+          "تم تحديث السجل. راجع الملف "
+        ) + path
+      );
+    }
+  }
+
+  // DELETE SKILL, PROJECT OR CERTIFICATE
+
+  function remove(table: Kind, row: Row) {
+    if (editor?.row?.id === row.id) {
+      setNotice(
+        t(
+          "Cancel editing first.",
+          "ألغِ التعديل أولًا."
+        )
+      );
+
       return;
     }
 
-    if (references.length > 0) return;
-
-    const { data: removed, error: storageError } =
-      await supabase.storage
-        .from("project-images")
-        .remove([imageName]);
-
-    if (storageError || !removed?.length) {
-      window.alert(
-        "تم حذف المشروع، لكن تعذر تأكيد حذف الصورة"
-      );
+    if (
+      !window.confirm(
+        t(
+          "Delete this item?",
+          "هل تريد حذف هذا العنصر؟"
+        )
+      )
+    ) {
+      return;
     }
-  } catch {
-    window.alert("حدث خطأ أثناء حذف المشروع");
+
+    void run(async () => {
+      const { data, error } = await supabase
+        .from(table)
+        .delete()
+        .eq("id", row.id)
+        .select(
+          table === "skills"
+            ? "id"
+            : "id,image"
+        )
+        .single<Row>();
+
+      if (error || data?.id !== row.id) {
+        throw new Error("Deletion not confirmed");
+      }
+
+      setRows((previous) => ({
+        ...previous,
+
+        [table]: previous[table].filter(
+          (item) => item.id !== row.id
+        ),
+      }));
+
+      if (table !== "skills") {
+        await clean(table, data.image);
+      }
+    });
   }
-};
 
-  const handleAddCertificate = async () => {
-    if (newCertificate.title && certFile) {
-      const uploadedUrl = await uploadImageAndGetName(certFile, "Certificates");
+  // CREATE OR UPDATE RECORDS
 
-      if (uploadedUrl) {
-        const { data, error } = await supabase
-          .from("certificates")
-          .insert([{ title: newCertificate.title, image: uploadedUrl }])
-          .select();
+  function save(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
 
-        if (error) {
-          console.error("Error inserting certificate:", error);
-        } else if (data) {
-          setCertificates([...certificates, data[0]]);
-          setNewCertificate({ title: "" });
-          setCertFile(null);
-          setIsAddingCertificate(false);
+    if (tab === "overview" || !editor) {
+      return;
+    }
+
+    const table = tab;
+    const old = editor.row;
+
+    const form = new FormData(
+      event.currentTarget
+    );
+
+    const text = (key: string) =>
+      String(form.get(key) ?? "").trim();
+
+    void run(async () => {
+      let payload: Partial<Row>;
+
+      let uploaded = "";
+
+      // SKILLS
+
+      if (table === "skills") {
+        const name = text("name");
+        const category = text("category");
+        const level = Number(text("level"));
+
+        if (
+          !name ||
+          !category ||
+          !text("level") ||
+          !Number.isInteger(level) ||
+          level < 0 ||
+          level > 100
+        ) {
+          return setNotice(
+            t(
+              "Check the name, category and level (0–100).",
+              "راجع الاسم والفئة والمستوى من 0 إلى 100."
+            )
+          );
+        }
+
+        payload = {
+          name,
+          category,
+          level,
+        };
+      } else {
+        const title = text("title");
+
+        if (!title) {
+          return setNotice(
+            t(
+              "Enter a title.",
+              "أدخل العنوان."
+            )
+          );
+        }
+
+        payload = { title };
+
+        // PROJECTS
+
+        if (table === "projects") {
+          const description =
+            text("description");
+
+          if (!description) {
+            return setNotice(
+              t(
+                "Enter a description.",
+                "أدخل وصف المشروع."
+              )
+            );
+          }
+
+          const liveUrl = text("liveUrl");
+
+          const githubUrl = text("githubUrl");
+
+          try {
+            for (const url of [
+              liveUrl,
+              githubUrl,
+            ]) {
+              if (
+                url &&
+                !["http:", "https:"].includes(
+                  new URL(url).protocol
+                )
+              ) {
+                throw new Error("Invalid URL");
+              }
+            }
+          } catch {
+            return setNotice(
+              t(
+                "Use valid HTTP or HTTPS links.",
+                "استعمل روابط HTTP أو HTTPS صحيحة."
+              )
+            );
+          }
+
+          payload = {
+            title,
+            description,
+            description_ar:
+              text("description_ar"),
+            type: text("type"),
+            liveUrl,
+            githubUrl,
+
+            technologies: text("technologies")
+              .split(",")
+              .map((tech) => tech.trim())
+              .filter(Boolean),
+          };
+
+          if (!old) {
+            payload.image = "";
+          }
+        }
+
+        // FILE UPLOAD
+
+        const file = form.get("file");
+
+        if (
+          file instanceof File &&
+          file.name
+        ) {
+          const extension =
+            extensions[file.type];
+
+          if (
+            !extension ||
+            !file.size ||
+            (extension === "pdf" &&
+              table === "projects")
+          ) {
+            return setNotice(
+              t(
+                "Unsupported or empty file.",
+                "الملف فارغ أو غير مدعوم."
+              )
+            );
+          }
+
+          uploaded =
+            crypto.randomUUID() +
+            "." +
+            extension;
+
+          const result = await supabase.storage
+            .from(buckets[table])
+            .upload(uploaded, file, {
+              upsert: false,
+            });
+
+          if (result.error) {
+            return setNotice(
+              table === "projects"
+                ? t(
+                    "Upload failed. Project not saved.",
+                    "فشل رفع الصورة. لم يُحفظ المشروع."
+                  )
+                : t(
+                    "Certificate upload failed.",
+                    "فشل رفع الشهادة."
+                  )
+            );
+          }
+
+          payload.image = uploaded;
+        } else if (table === "certificates") {
+          return setNotice(
+            t(
+              "Choose a file.",
+              "اختر ملف الشهادة."
+            )
+          );
         }
       }
-    }
-  };
 
-const handleDeleteCertificate = async (id: number) => {
-  if (!window.confirm("هل أنت متأكد من حذف الشهادة؟")) {
-    return;
+      // SAVE TO DATABASE
+
+      let saved: Row;
+
+      try {
+        const query = supabase.from(table);
+
+        const operation = old
+          ? query
+              .update(payload)
+              .eq("id", old.id)
+          : query.insert(payload);
+
+        const { data, error } =
+          await operation
+            .select()
+            .single<Row>();
+
+        if (
+          error ||
+          data?.id == null ||
+          (old && data.id !== old.id)
+        ) {
+          throw new Error(
+            "Save not confirmed"
+          );
+        }
+
+        saved = data;
+      } catch {
+        return setNotice(
+          t(
+            "Save not confirmed. Check before retrying. ",
+            "تعذر تأكيد الحفظ. راجع السجل والملف قبل المحاولة. "
+          ) + uploaded
+        );
+      }
+
+      // UPDATE LOCAL STATE
+
+      setRows((previous) => ({
+        ...previous,
+
+        [table]: old
+          ? previous[table].map((item) =>
+              item.id === old.id
+                ? saved
+                : item
+            )
+          : [saved, ...previous[table]],
+      }));
+
+      closeEditor();
+
+      // CLEAN OLD PROJECT IMAGE
+
+      if (
+        uploaded &&
+        saved.image !== uploaded
+      ) {
+        setNotice(
+          t(
+            "Check the uploaded file ",
+            "راجع الملف المرفوع "
+          ) + uploaded
+        );
+      } else if (
+        uploaded &&
+        table === "projects" &&
+        old?.image !== uploaded
+      ) {
+        await clean(table, old?.image);
+      }
+    });
   }
 
-  try {
-    const { data, error } = await supabase
-      .from("certificates")
-      .delete()
-      .eq("id", id)
-      .select("id, image")
-      .single();
+  // NAVIGATION
 
-    if (error || !data || data.id !== id) {
-      window.alert("تعذر تأكيد حذف الشهادة");
-      return;
-    }
-
-    setCertificates((previous) =>
-      previous.filter((cert) => cert.id !== id)
-    );
-
-    const imageName = data.image;
-
-    if (!imageName) return;
-
-    const { data: references, error: checkError } =
-      await supabase
-        .from("certificates")
-        .select("id")
-        .eq("image", imageName)
-        .limit(1);
-
-    if (checkError || !references) {
-      window.alert(
-        "تم حذف الشهادة، لكن تعذر التحقق من الملف"
-      );
-      return;
-    }
-
-    if (references.length > 0) return;
-
-    const { data: removed, error: storageError } =
-      await supabase.storage
-        .from("Certificates")
-        .remove([imageName]);
-
-    if (storageError || !removed?.length) {
-      window.alert(
-        "تم حذف الشهادة، لكن تعذر تأكيد حذف الملف"
-      );
-    }
-  } catch {
-    window.alert("حدث خطأ أثناء عملية الحذف");
-  }
-};
-
-  const navItems = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "skills", label: "Skills", icon: Wrench },
-    { id: "projects", label: "Projects", icon: FolderKanban },
-    { id: "certificates", label: "Certificates", icon: BadgeCheck }
+  const items = [
+    [
+      "overview",
+      t("Overview", "نظرة عامة"),
+      LayoutDashboard,
+    ],
+    [
+      "skills",
+      t("Skills", "المهارات"),
+      Wrench,
+    ],
+    [
+      "projects",
+      t("Projects", "المشاريع"),
+      FolderKanban,
+    ],
+    [
+      "certificates",
+      t("Certificates", "الشهادات"),
+      BadgeCheck,
+    ],
   ] as const;
 
-  const cardClass =
-    "border-slate-200 bg-white/80 text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-white";
-  const panelClass =
-    "border border-slate-200 bg-white/70 dark:border-white/10 dark:bg-white/5";
-  const inputClass =
-    "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 dark:border-white/20 dark:bg-white/10 dark:text-white dark:placeholder:text-white/50";
-  const subtleText = "text-slate-500 dark:text-slate-400";
+  const heading = items.find(
+    (item) => item[0] === tab
+  )?.[1];
 
-  const renderOverview = () => (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className={`${cardClass} rounded-2xl p-6`}>
-          <h3 className="text-lg font-semibold mb-2">Total Skills</h3>
-          <p className="text-4xl font-extrabold text-blue-600 dark:text-blue-400">
-            {skills.length}
-          </p>
-        </Card>
+  const noun =
+    tab === "skills"
+      ? t("Skill", "مهارة")
+      : tab === "projects"
+        ? t("Project", "مشروع")
+        : t("Certificate", "شهادة");
 
-        <Card className={`${cardClass} rounded-2xl p-6`}>
-          <h3 className="text-lg font-semibold mb-2">Projects</h3>
-          <p className="text-4xl font-extrabold text-emerald-600 dark:text-emerald-400">
-            {projects.length}
-          </p>
-        </Card>
+  const views = statsError
+    ? "—"
+    : stats?.total ?? "…";
 
-        <Card className={`${cardClass} rounded-2xl p-6`}>
-          <h3 className="text-lg font-semibold mb-2">Visitors</h3>
-          <p className="text-4xl font-extrabold text-violet-600 dark:text-violet-400">
-            {visitorsCount !== null ? visitorsCount : "Loading..."}
-          </p>
-        </Card>
-      </div>
+  const old = editor?.row;
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Card className={`${cardClass} p-6`}>
-          <h3 className="text-lg font-semibold mb-4">
-            Visitors This Year (by month)
-          </h3>
-          <div className="w-full h-[260px]">
-            <ResponsiveContainer>
-              <LineChart data={yearVisitorsData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b820" />
-                <XAxis dataKey="name" stroke="#94a3b8" />
-                <YAxis allowDecimals={false} stroke="#94a3b8" />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="count"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
+  // REUSABLE INPUT
 
-        <Card className={`${cardClass} p-6`}>
-          <h3 className="text-lg font-semibold mb-4">
-            Visitors This Month (by day)
-          </h3>
-          <div className="w-full h-[260px]">
-            <ResponsiveContainer>
-              <LineChart data={monthVisitorsData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#94a3b820" />
-                <XAxis dataKey="name" stroke="#94a3b8" />
-                <YAxis allowDecimals={false} stroke="#94a3b8" />
-                <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="count"
-                  stroke="#10b981"
-                  strokeWidth={2}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-    </div>
+  const field = (
+    name: string,
+    label: string,
+    value: string | number = "",
+    type = "text"
+  ) => (
+    <label className="grid min-w-0 gap-1 text-sm">
+      {label}
+
+      <Input
+        name={name}
+        id={
+          name === "name"
+            ? "skillName"
+            : name
+        }
+        placeholder={label}
+        type={type}
+        defaultValue={value}
+        className={input}
+        dir={
+          name === "description_ar"
+            ? "rtl"
+            : "auto"
+        }
+        min={
+          name === "level" ? 0 : undefined
+        }
+        max={
+          name === "level" ? 100 : undefined
+        }
+      />
+    </label>
   );
 
-  const renderSkills = () => (
-    <Card className={`${cardClass} p-6`}>
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <h2 className="text-2xl font-semibold">Skills Management</h2>
-        <Button
-          onClick={() => {
-            setIsAddingSkill(true);
-            setEditingSkillId(null);
-            setNewSkill({ name: "", category: "", level: 0 });
-          }}
-          className="bg-blue-600 text-white hover:bg-blue-700"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Skill
-        </Button>
-      </div>
-
-      {isAddingSkill && (
-        <div className={`${panelClass} p-4 rounded-lg mb-6`}>
-          {editingSkillId && (
-            <p className="text-amber-500 dark:text-amber-300 mb-2">
-              Editing Skill ID: {editingSkillId}
-            </p>
-          )}
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-            <div>
-              <Label htmlFor="skillName" className="mb-2 block">
-                Skill Name
-              </Label>
-              <Input
-                id="skillName"
-                value={newSkill.name}
-                onChange={(e) =>
-                  setNewSkill({ ...newSkill, name: e.target.value })
-                }
-                placeholder="e.g., React"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="category" className="mb-2 block">
-                Category
-              </Label>
-              <Input
-                id="category"
-                value={newSkill.category}
-                onChange={(e) =>
-                  setNewSkill({ ...newSkill, category: e.target.value })
-                }
-                placeholder="e.g., Frontend"
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="level" className="mb-2 block">
-                Level (%)
-              </Label>
-              <Input
-                id="level"
-                type="number"
-                min="0"
-                max="100"
-                value={newSkill.level}
-                onChange={(e) =>
-                  setNewSkill({
-                    ...newSkill,
-                    level: parseInt(e.target.value) || 0,
-                  })
-                }
-                className={inputClass}
-              />
-            </div>
-
-            <div className="flex items-end gap-2">
-              <Button
-                onClick={editingSkillId ? handleUpdateSkill : handleAddSkill}
-                className="bg-green-600 text-white hover:bg-green-700"
-              >
-                {editingSkillId ? "Update" : "Add"}
-              </Button>
-              <Button
-                onClick={() => {
-                  setIsAddingSkill(false);
-                  setEditingSkillId(null);
-                  setNewSkill({ name: "", category: "", level: 0 });
-                }}
-                variant="outline"
-                className="border-slate-300 text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {skills.map((skill) => (
-          <div
-            key={skill.id}
-            className={`${panelClass} flex items-center justify-between p-4 rounded-lg`}
-          >
-            <div className="flex flex-col space-y-1">
-              <span className="font-medium">{skill.name}</span>
-              <span className="text-blue-600 dark:text-blue-400 text-sm">
-                {skill.category}
-              </span>
-              <span className={subtleText + " text-sm"}>{skill.level}%</span>
-            </div>
-
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-slate-300 text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-                onClick={() => handleEditSkill(skill.id)}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                className="bg-red-500 text-white hover:bg-red-600"
-                onClick={() => handleDeleteSkill(skill.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-
-  const renderProjects = () => (
-    <Card className={`${cardClass} p-6`}>
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <h2 className="text-2xl font-semibold">Projects Management</h2>
-        <Button
-          onClick={() => {
-  setIsAddingProject(true);
-  setIsEditingProject(false);
-  setEditingProjectId(null);
-  setImageFile(null);
-
-  setNewProject({
-    title: "",
-    description: "",
-    description_ar: "",
-    image: "",
-    technologies: "",
-    liveUrl: "",
-    type: "",
-    githubUrl: "",
-  });
-}}
-          className="bg-blue-600 text-white hover:bg-blue-700"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Project
-        </Button>
-      </div>
-
-      {isAddingProject && (
-        <div className={`${panelClass} p-4 rounded-lg mb-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4`}>
-          <Input
-            placeholder="Title"
-            value={newProject.title}
-            onChange={(e) =>
-              setNewProject({ ...newProject, title: e.target.value })
-            }
-            className={inputClass}
-          />
-
-          <Select
-            value={newProject.type}
-            onValueChange={(value) =>
-              setNewProject({ ...newProject, type: value })
-            }
-          >
-            <SelectTrigger className={inputClass}>
-              <SelectValue placeholder="Select project type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="website">Website</SelectItem>
-              <SelectItem value="ai">AI Application</SelectItem>
-              <SelectItem value="uiux">UI/UX Design</SelectItem>
-              <SelectItem value="mobile">Mobile App</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Input
-            placeholder="Description (English)"
-            value={newProject.description}
-            onChange={(e) =>
-              setNewProject({ ...newProject, description: e.target.value })
-            }
-            className={inputClass}
-          />
-
-          <Input
-            placeholder="الوصف بالعربية"
-            value={newProject.description_ar}
-            onChange={(e) =>
-              setNewProject({ ...newProject, description_ar: e.target.value })
-            }
-            dir="rtl"
-            className={`${inputClass} text-right`}
-          />
-
-          <Input
-  key={editingProjectId ?? "new-project"}
-  type="file"
-  accept="image/*"
-  aria-label="Project image"
-  onChange={(e) =>
-    setImageFile(e.target.files?.[0] ?? null)
-  }
-  className={inputClass}
-/>
-
-          <Input
-            placeholder="Technologies (comma separated)"
-            value={newProject.technologies}
-            onChange={(e) =>
-              setNewProject({ ...newProject, technologies: e.target.value })
-            }
-            className={inputClass}
-          />
-
-          <Input
-            placeholder="Live URL"
-            value={newProject.liveUrl}
-            onChange={(e) =>
-              setNewProject({ ...newProject, liveUrl: e.target.value })
-            }
-            className={inputClass}
-          />
-
-          <Input
-            placeholder="GitHub URL"
-            value={newProject.githubUrl}
-            onChange={(e) =>
-              setNewProject({ ...newProject, githubUrl: e.target.value })
-            }
-            className={`${inputClass} md:col-span-2 xl:col-span-1`}
-          />
-
-          <div className="flex gap-2 col-span-full">
-            <Button
-              onClick={editingProjectId ? handleUpdateProject : handleAddProject}
-              className="bg-green-600 text-white hover:bg-green-700"
-            >
-              {editingProjectId ? "Update" : "Add"}
-            </Button>
-            <Button
-              onClick={() => {
-                setIsAddingProject(false);
-                setIsEditingProject(false);
-                setEditingProjectId(null);
-                setImageFile(null);
-                setNewProject({
-                  title: "",
-                  description: "",
-                  description_ar: "",
-                  image: "",
-                  technologies: "",
-                  liveUrl: "",
-                  type: "",
-                  githubUrl: "",
-                });
-              }}
-              variant="outline"
-              className="border-slate-300 text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {projects.map((project) => (
-          <div
-            key={project.id}
-            className={`${panelClass} p-4 rounded-lg flex flex-col justify-between`}
-          >
-            <div className="mb-3">
-              <h3 className="font-medium">{project?.title}</h3>
-
-              {project.type && (
-                <span className="inline-block mt-2 mb-2 text-xs rounded-full px-2.5 py-1 bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">
-                  {project.type}
-                </span>
-              )}
-
-              <p className="text-blue-600 dark:text-blue-400 text-sm mb-1">
-                EN: {project.description}
-              </p>
-
-              {project.description_ar && (
-                <p className="text-emerald-600 dark:text-emerald-400 text-sm" dir="rtl">
-                  AR: {project.description_ar}
-                </p>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-blue-300 text-blue-700 hover:bg-blue-50 dark:border-blue-500/30 dark:text-blue-300 dark:hover:bg-blue-500/10"
-                onClick={() => handleEditProject(project.id)}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-              <Button
-                size="sm"
-                className="bg-red-500 text-white hover:bg-red-600"
-                onClick={() => handleDeleteProject(project.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-
-  const renderCertificates = () => (
-    <Card className={`${cardClass} p-6`}>
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <h2 className="text-2xl font-semibold">Certificates Management</h2>
-        <Button
-          onClick={() => setIsAddingCertificate(true)}
-          className="bg-blue-600 text-white hover:bg-blue-700"
-        >
-          <Plus className="h-4 w-4 mr-2" />
-          Add Certificate
-        </Button>
-      </div>
-
-      {isAddingCertificate && (
-        <div className={`${panelClass} p-4 rounded-lg mb-6 grid grid-cols-1 md:grid-cols-2 gap-4`}>
-          <Input
-            placeholder="Certificate Name"
-            value={newCertificate.title}
-            onChange={(e) =>
-              setNewCertificate({ ...newCertificate, title: e.target.value })
-            }
-            className={inputClass}
-          />
-          <Input
-            type="file"
-            accept="image/*,application/pdf"
-            onChange={(e) => {
-              if (e.target.files && e.target.files[0]) {
-                setCertFile(e.target.files[0]);
-              }
-            }}
-            className={inputClass}
-          />
-          <div className="flex gap-2 col-span-full">
-            <Button
-              onClick={handleAddCertificate}
-              className="bg-green-600 text-white hover:bg-green-700"
-            >
-              Add
-            </Button>
-            <Button
-              onClick={() => {
-                setIsAddingCertificate(false);
-                setNewCertificate({ title: "" });
-                setCertFile(null);
-              }}
-              variant="outline"
-              className="border-slate-300 text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:text-white dark:hover:bg-white/10"
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {certificates.map((cert) => (
-          <div
-            key={cert.id}
-            className={`${panelClass} p-4 rounded-lg flex items-center justify-between`}
-          >
-            <div className="flex items-center gap-3 overflow-hidden">
-              <Award className="text-blue-600 dark:text-blue-400 shrink-0 h-6 w-6" />
-              <span className="font-medium truncate">{cert.title}</span>
-            </div>
-            <Button
-              size="sm"
-              className="bg-red-500 text-white hover:bg-red-600 shrink-0 ml-2"
-              onClick={() => handleDeleteCertificate(cert.id)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-
-
-  const renderContent = () => {
-    switch (activeTab) {
-      case "overview":
-        return renderOverview();
-      case "skills":
-        return renderSkills();
-      case "projects":
-        return renderProjects();
-      case "certificates":
-        return renderCertificates();
-      default:
-        return renderOverview();
-    }
-  };
+  // ADMIN INTERFACE
 
   return (
     <div
-      dir={i18n.language === "ar" ? "rtl" : "ltr"}
-      className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white"
+      dir={i18n.dir()}
+      className="min-h-screen bg-slate-50
+      text-slate-900 dark:bg-slate-950
+      dark:text-white lg:flex"
     >
-      <div className="flex min-h-screen">
-        <aside
-          className={`
-            fixed inset-y-0 z-50 w-72
-            bg-white/85 dark:bg-slate-900/85
-            border-r border-slate-200 dark:border-slate-800
-            backdrop-blur-xl
-            transform transition-transform duration-300
-            ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"}
-            lg:translate-x-0 lg:static lg:flex lg:flex-col
-          `}
-        >
-          <div className="flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-800">
-            <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white">
-                Admin Panel
-              </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
-                Portfolio control center
-              </p>
-            </div>
+      {/* MOBILE OVERLAY */}
 
+      {menu && (
+        <button
+          aria-label={t("Close", "إغلاق")}
+          onClick={() => setMenu(false)}
+          className="fixed inset-0 z-40
+          bg-black/50 lg:hidden"
+        />
+      )}
+
+      {/* SIDEBAR */}
+
+      <aside
+        className={
+          (menu ? "flex" : "hidden") +
+          " fixed inset-y-0 start-0 z-50 w-64 shrink-0 flex-col gap-2 overflow-auto border-e border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 lg:sticky lg:flex lg:h-screen"
+        }
+      >
+        <div className="mb-5 flex items-center justify-between">
+          <h1 className="text-xl font-bold">
+            {t("Admin Panel", "لوحة الإدارة")}
+          </h1>
+
+          <button
+            className="lg:hidden"
+            aria-label={t(
+              "Close menu",
+              "إغلاق القائمة"
+            )}
+            onClick={() => setMenu(false)}
+          >
+            <X />
+          </button>
+        </div>
+
+        {items.map(([key, label, Icon]) => (
+          <button
+            key={key}
+            disabled={saving}
+            aria-current={
+              tab === key
+                ? "page"
+                : undefined
+            }
+            onClick={() =>
+              key === tab
+                ? setMenu(false)
+                : open(key)
+            }
+            className={
+              "flex items-center gap-3 rounded-xl p-3 " +
+              (key === tab
+                ? blue
+                : "hover:bg-blue-500/10")
+            }
+          >
+            <Icon size={20} />
+            {label}
+          </button>
+        ))}
+
+        {/* LOGOUT DIALOG */}
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
             <Button
               variant="ghost"
-              size="icon"
-              className="lg:hidden text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
-              onClick={() => setMobileSidebarOpen(false)}
+              disabled={saving}
+              className="mt-auto border text-red-500"
             >
-              <X className="h-5 w-5" />
+              <LogOut />
+              {t("Logout", "تسجيل الخروج")}
             </Button>
-          </div>
+          </AlertDialogTrigger>
 
-          <div className="flex-1 p-4 space-y-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
+          <AlertDialogContent
+            className="bg-white text-slate-900
+            dark:bg-slate-900 dark:text-white"
+          >
+            <AlertDialogTitle>
+              {t(
+                "Confirm Logout",
+                "تأكيد تسجيل الخروج"
+              )}
+            </AlertDialogTitle>
 
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white shadow-lg shadow-blue-600/20"
-                      : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+            <AlertDialogDescription>
+              {t(
+                "Log out on all devices? Unsaved edits will be lost.",
+                "هل تريد تسجيل الخروج من جميع الأجهزة؟ ستفقد التعديلات غير المحفوظة."
+              )}
+            </AlertDialogDescription>
 
-          <div className="p-4 border-t border-slate-200 dark:border-slate-800">
-  <AlertDialog>
-    <AlertDialogTrigger asChild>
-      <Button
-        variant="outline"
-        className="w-full border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-white/20 dark:bg-transparent dark:text-white dark:hover:bg-white/10"
-      >
-        <LogOut className="h-4 w-4 mr-2" />
-        Logout
-      </Button>
-    </AlertDialogTrigger>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="bg-transparent">
+                {t("Cancel", "إلغاء")}
+              </AlertDialogCancel>
 
-    <AlertDialogContent className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
+              <AlertDialogAction
+                onClick={() => void logout(false)}
+                className="bg-red-600 text-white hover:bg-red-700"
+              >
+                {t("Logout", "خروج")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </aside>
 
-      <AlertDialogHeader>
-        <AlertDialogTitle className="text-slate-900 dark:text-white">
-          Confirm Logout
-        </AlertDialogTitle>
+      {/* MAIN CONTENT */}
 
-        <AlertDialogDescription>
-          Are you sure you want to log out of your account?
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-
-      <AlertDialogFooter>
-        <AlertDialogCancel>
-          Cancel
-        </AlertDialogCancel>
-
-        <AlertDialogAction
-          onClick={handleLogout}
-          className="bg-red-600 text-white hover:bg-red-700"
+      <main className="min-w-0 flex-1">
+        <header
+          className="sticky top-0 z-20
+          flex flex-wrap items-center gap-3
+          bg-white p-5 shadow-sm dark:bg-slate-900"
         >
-          <LogOut className="h-4 w-4 mr-2" />
-          Logout
-        </AlertDialogAction>
-      </AlertDialogFooter>
+          <button
+            aria-label={t(
+              "Open menu",
+              "فتح القائمة"
+            )}
+            className="lg:hidden"
+            onClick={() => setMenu(true)}
+          >
+            <Menu />
+          </button>
 
-    </AlertDialogContent>
-  </AlertDialog>
-</div>
+          <h2 className="text-xl font-semibold">
+            {heading}
+          </h2>
 
-        </aside>
+          <span
+            className="ms-auto flex
+            items-center gap-2 text-sm"
+          >
+            <BarChart3 size={18} />
 
-        {mobileSidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-            onClick={() => setMobileSidebarOpen(false)}
-          />
-        )}
+            {t("Page views", "المشاهدات")}
+            {" · "}
+            {views}
+          </span>
 
-        <main className="flex-1 lg:ml-0">
-          <div className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl">
-            <div className="flex items-center justify-between px-4 md:px-6 py-4">
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="lg:hidden text-slate-900 hover:bg-slate-100 dark:text-white dark:hover:bg-white/10"
-                  onClick={() => setMobileSidebarOpen(true)}
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
+          {/* INACTIVITY WARNING */}
 
-                <div>
-                  <h2 className="text-lg md:text-xl font-semibold capitalize text-slate-900 dark:text-white">
-                    {activeTab}
-                  </h2>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    Manage your portfolio content
-                  </p>
+          {warning && (
+            <p
+              role="alert"
+              className="w-full rounded-lg
+              bg-amber-100 p-3 text-amber-950"
+            >
+              {t(
+                "Logout in one minute. Click or type to stay.",
+                "سيتم تسجيل خروجك خلال دقيقة. اضغط أو اكتب للاستمرار."
+              )}
+            </p>
+          )}
+
+          {/* ERROR NOTIFICATIONS */}
+
+          {notice && (
+            <p
+              role="alert"
+              className="w-full break-words
+              text-red-600 dark:text-red-300"
+            >
+              {notice}
+            </p>
+          )}
+        </header>
+
+        <div className="space-y-4 p-4 md:p-6">
+          {/* STATISTICS ERROR */}
+
+          {statsError && (
+            <button
+              className="underline"
+              onClick={() =>
+                setStatsRetry((n) => n + 1)
+              }
+            >
+              {t(
+                "Retry page views",
+                "إعادة تحميل المشاهدات"
+              )}
+            </button>
+          )}
+
+          {/* LOADING ERROR */}
+
+          {load === "error" ? (
+            <button
+              className="underline"
+              onClick={() =>
+                setRetry((n) => n + 1)
+              }
+            >
+              {t(
+                "Failed to load. Try again",
+                "فشل التحميل. أعد المحاولة"
+              )}
+            </button>
+          ) : load === "loading" ? (
+            <p role="status">
+              {t("Loading...", "جارٍ التحميل...")}
+            </p>
+          ) : tab === "overview" ? (
+            <>
+              {/* OVERVIEW CARDS */}
+
+              <div className="grid gap-4 md:grid-cols-3">
+                {[
+                  [
+                    items[1][1],
+                    rows.skills.length,
+                  ],
+                  [
+                    items[2][1],
+                    rows.projects.length,
+                  ],
+                  [
+                    t(
+                      "Page views",
+                      "المشاهدات"
+                    ),
+                    views,
+                  ],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className={panel}
+                  >
+                    {label}
+
+                    <p className="text-4xl font-bold text-blue-500">
+                      {value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* CHARTS */}
+
+              {stats && (
+                <div className="grid gap-4 xl:grid-cols-2">
+                  <Chart
+                    title={t(
+                      "Views by month",
+                      "المشاهدات حسب الشهر"
+                    )}
+                    values={stats.months}
+                    color="#3b82f6"
+                  />
+
+                  <Chart
+                    title={t(
+                      "Views by day",
+                      "المشاهدات حسب اليوم"
+                    )}
+                    values={stats.days}
+                    color="#10b981"
+                  />
                 </div>
-              </div>
+              )}
+            </>
+          ) : (
+            <fieldset
+              className={
+                panel + " min-w-0 space-y-5"
+              }
+              disabled={saving}
+              aria-busy={saving}
+            >
+              {/* ADD BUTTON */}
 
-              <div className="hidden md:flex items-center gap-2 text-slate-600 dark:text-slate-300">
-                <BarChart3 className="h-4 w-4" />
-                <span className="text-sm">
-                  Visitors: {visitorsCount !== null ? visitorsCount : "..."}
-                </span>
-              </div>
-            </div>
-          </div>
+              <Button
+                className={blue}
+                onClick={() => open(tab, true)}
+              >
+                <Plus />
 
-          <div className="p-4 md:p-6">{renderContent()}</div>
-        </main>
-      </div>
+                {t("Add ", "إضافة ") + noun}
+              </Button>
+
+              {/* FORM */}
+
+              {editor && (
+                <form
+                  key={editor.key}
+                  noValidate
+                  onSubmit={save}
+                  onChange={() => {
+                    dirty.current = true;
+                  }}
+                  className="grid gap-4
+                  rounded-xl bg-slate-500/10
+                  p-4 md:grid-cols-2 xl:grid-cols-3"
+                >
+                  {/* SKILLS FORM */}
+
+                  {tab === "skills" ? (
+                    <>
+                      {field(
+                        "name",
+                        t(
+                          "Skill Name",
+                          "اسم المهارة"
+                        ),
+                        old?.name
+                      )}
+
+                      {field(
+                        "category",
+                        t("Category", "الفئة"),
+                        old?.category
+                      )}
+
+                      {field(
+                        "level",
+                        t("Level (%)", "المستوى (%)"),
+                        old?.level ?? 0,
+                        "number"
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {/* TITLE */}
+
+                      {field(
+                        "title",
+                        tab === "projects"
+                          ? t("Title", "العنوان")
+                          : t(
+                              "Certificate title",
+                              "عنوان الشهادة"
+                            ),
+                        old?.title
+                      )}
+
+                      {/* PROJECTS FORM */}
+
+                      {tab === "projects" && (
+                        <>
+                          <label className="grid gap-1 text-sm">
+                            {t(
+                              "Project type",
+                              "نوع المشروع"
+                            )}
+
+                            <select
+                              className={input}
+                              name="type"
+                              defaultValue={
+                                old?.type || ""
+                              }
+                            >
+                              <option value="">
+                                {t(
+                                  "Select type",
+                                  "اختر النوع"
+                                )}
+                              </option>
+
+                              <option value="website">
+                                Website
+                              </option>
+
+                              <option value="ai">
+                                AI
+                              </option>
+
+                              <option value="uiux">
+                                UI/UX
+                              </option>
+
+                              <option value="mobile">
+                                Mobile
+                              </option>
+
+                              <option value="other">
+                                {t("Other", "أخرى")}
+                              </option>
+                            </select>
+                          </label>
+
+                          {field(
+                            "description",
+                            "Description (English)",
+                            old?.description
+                          )}
+
+                          {field(
+                            "description_ar",
+                            "الوصف بالعربية",
+                            old?.description_ar
+                          )}
+
+                          {field(
+                            "technologies",
+                            t(
+                              "Technologies (comma separated)",
+                              "التقنيات مفصولة بفاصلة"
+                            ),
+                            Array.isArray(
+                              old?.technologies
+                            )
+                              ? old.technologies.join(
+                                  ", "
+                                )
+                              : old?.technologies
+                          )}
+
+                          {field(
+                            "liveUrl",
+                            "Live URL",
+                            old?.liveUrl
+                          )}
+
+                          {field(
+                            "githubUrl",
+                            "GitHub URL",
+                            old?.githubUrl
+                          )}
+                        </>
+                      )}
+
+                      {/* FILE INPUT */}
+
+                      <label className="grid min-w-0 gap-1 text-sm">
+                        {tab === "projects"
+                          ? t(
+                              "Project image",
+                              "صورة المشروع"
+                            )
+                          : t(
+                              "Certificate file",
+                              "ملف الشهادة"
+                            )}
+
+                        <Input
+                          className={input}
+                          type="file"
+                          name="file"
+                          accept={Object.keys(
+                            extensions
+                          )
+                            .filter(
+                              (key) =>
+                                tab ===
+                                  "certificates" ||
+                                key !==
+                                  "application/pdf"
+                            )
+                            .join(",")}
+                        />
+                      </label>
+                    </>
+                  )}
+
+                  {/* SAVE AND CANCEL BUTTONS */}
+
+                  <div className="col-span-full flex gap-2">
+                    <Button
+                      type="submit"
+                      className="bg-emerald-600
+                      text-white hover:bg-emerald-700"
+                    >
+                      {saving
+                        ? "..."
+                        : old
+                          ? t("Update", "تعديل")
+                          : t("Add", "إضافة")}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        closeEditor();
+                        setNotice("");
+                      }}
+                    >
+                      {t("Cancel", "إلغاء")}
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              {/* RECORDS LIST */}
+
+              <div className="grid gap-3 xl:grid-cols-2">
+                {rows[tab].map((row) => {
+                  const label =
+                    row.name ||
+                    row.title ||
+                    String(row.id);
+
+                  return (
+                    <div
+                      key={row.id}
+                      className="flex
+                      items-center justify-between
+                      gap-3 rounded-xl border
+                      border-slate-300 p-4
+                      dark:border-slate-700"
+                    >
+                      <div className="min-w-0 break-words">
+                        <strong>
+                          {tab ===
+                            "certificates" && (
+                            <Award className="me-1 inline" />
+                          )}
+
+                          {label}
+                        </strong>
+
+                        {tab === "skills" && (
+                          <p>
+                            {row.category}
+                            {" · "}
+                            {row.level}%
+                          </p>
+                        )}
+
+                        {tab === "projects" && (
+                          <>
+                            <p className="text-sm text-blue-500">
+                              {row.type}
+                            </p>
+
+                            <p dir="ltr">
+                              {row.description}
+                            </p>
+
+                            <p dir="rtl">
+                              {row.description_ar}
+                            </p>
+                          </>
+                        )}
+                      </div>
+
+                      {/* RECORD ACTIONS */}
+
+                      <div className="flex shrink-0 gap-1">
+                        {tab !==
+                          "certificates" && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={
+                              t("Edit ", "تعديل ") +
+                              noun +
+                              " " +
+                              label
+                            }
+                            onClick={() =>
+                              open(tab, true, row)
+                            }
+                          >
+                            <Edit />
+                          </Button>
+                        )}
+
+                        <Button
+                          size="icon"
+                          className="bg-red-600
+                          text-white hover:bg-red-700"
+                          aria-label={
+                            t("Delete ", "حذف ") +
+                            noun +
+                            " " +
+                            label
+                          }
+                          onClick={() =>
+                            remove(tab, row)
+                          }
+                        >
+                          <Trash2 />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+        </div>
+      </main>
     </div>
   );
-};
-
-export default Admin;
+}
