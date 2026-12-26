@@ -14,13 +14,9 @@ const Contact = () => {
   const form = useRef<HTMLFormElement>(null);
   const [loading, setLoading] = useState(false);
 
-  const { t } = useTranslation();
-
-
-
  const { t, i18n } = useTranslation();
 
-const sending = useRef(false);
+
 
 async function sendEmail(
   event: React.FormEvent<HTMLFormElement>
