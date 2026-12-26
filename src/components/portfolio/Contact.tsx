@@ -18,32 +18,64 @@ const Contact = () => {
 
 
 
-  const sendEmail = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+ const { t, i18n } = useTranslation();
 
-    if (!form.current) return;
+const sending = useRef(false);
 
-    setLoading(true);
+async function sendEmail(
+  event: React.FormEvent<HTMLFormElement>
+) {
+  event.preventDefault();
 
-    emailjs
-      .sendForm(
-        import.meta.env.VITE_SERVICE!,    
-        import.meta.env.VITE_TEMPLATE!,    
-        form.current,
-        import.meta.env.VITE_PUBLIC_KEY     
-      )
-      .then(
-        () => {
-          toast.success('Message sent successfully!');
-          form.current?.reset();
-        },
-        (error) => {
-          console.error('EmailJS error:', error);
-          toast.error('Failed to send message. Try again later.');
-        }
-      )
-      .finally(() => setLoading(false));
-  };
+  if (!form.current || sending.current) return;
+
+  const ar = i18n.dir() === "rtl";
+
+  const {
+    VITE_SERVICE: service,
+    VITE_TEMPLATE: template,
+    VITE_PUBLIC_KEY: key,
+  } = import.meta.env;
+
+  if (!service || !template || !key) {
+    toast.error(
+      ar
+        ? "الإرسال غير متاح حاليًا. استخدم البريد المباشر."
+        : "Please email me directly."
+    );
+
+    return;
+  }
+
+  sending.current = true;
+  setLoading(true);
+
+  try {
+    await emailjs.sendForm(
+      service,
+      template,
+      form.current,
+      key
+    );
+
+    form.current?.reset();
+
+    toast.success(
+      ar
+        ? "تم إرسال الرسالة بنجاح."
+        : "Message sent successfully."
+    );
+  } catch {
+    toast.error(
+      ar
+        ? "تعذر إرسال الرسالة. حاول مجددًا."
+        : "Failed to send message. Try again."
+    );
+  } finally {
+    sending.current = false;
+    setLoading(false);
+  }
+}
 
   return (
     <section id="contact" className="py-20 px-4  relative bg-white dark:bg-blue-900/20"> 
