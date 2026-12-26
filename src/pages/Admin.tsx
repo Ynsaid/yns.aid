@@ -402,7 +402,7 @@ const fetchVisitorsCharts = async () => {
     }
   };
 
-  const handleUpdateProject = async () => {
+
 const handleUpdateProject = async () => {
   if (editingProjectId === null) return;
 
