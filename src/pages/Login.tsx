@@ -162,7 +162,7 @@ export default function Login() {
             id="email"
             name="email"
             type="email"
-            dir="rlt"
+            dir="ltr"
             autoComplete="email"
             placeholder={t("login.email")}
             className={inputClass}
