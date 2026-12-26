@@ -181,7 +181,7 @@ const MarqueeRow = ({
 };
 
 const Skills = () => {
-  const { t } = useTranslation();
+const { t, i18n } = useTranslation();
 
   const [skills, setSkills] = useState<Skill[]>([]);
 
