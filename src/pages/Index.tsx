@@ -8,7 +8,7 @@ import Contact from '@/components/portfolio/Contact';
 import Navbar from '@/components/portfolio/Navbar';
 import Services from '@/components/portfolio/Services';
 import MouseGlow from '@/components/portfolio/MouseGlow';
-import UseTrackVisitor from '@/components/portfolio/UseTrackVisitor';
+import useTrackVisitor from "@/components/portfolio/UseTrackVisitor";
 const Index = () => {
     UseTrackVisitor();
   return (
