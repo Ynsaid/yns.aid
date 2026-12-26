@@ -327,7 +327,7 @@ const Portfolio = () => {
           </h3>
 
           <p className="text-gray-600 dark:text-gray-300 text-sm mb-3 line-clamp-3 min-h-[60px]">
-            {i18n.language === "ar" && project.description_ar
+            {ar && project.description_ar
               ? project.description_ar
               : project.description}
           </p>
