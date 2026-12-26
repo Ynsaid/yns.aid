@@ -100,7 +100,11 @@ useEffect(() => {
           href="https://wa.me/213795065655"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="حجز استشارة مجانية"
+          aria-label={
+  ar
+    ? "حجز استشارة مجانية"
+    : "Book a free consultation"
+}
           className={`
             relative
             flex
