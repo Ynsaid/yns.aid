@@ -628,7 +628,7 @@ const Portfolio = () => {
         </div>
       </section>
 
-      <AnimatePresence>
+   
           {previewFile && (
         <dialog
           ref={dialog}
@@ -681,7 +681,7 @@ const Portfolio = () => {
     </>
   );
 };
-      };
+      
 
 export default Portfolio;
 
