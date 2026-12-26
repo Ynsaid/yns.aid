@@ -191,8 +191,7 @@ useEffect(() => {
                 sm:text-xs
               "
             >
-              30 دقيقة - احجز الآن
-            </p>
+{ar ? "30 دقيقة - احجز الآن" : "30 min · Book now"}            </p>
           </div>
         </a>
       </div>
