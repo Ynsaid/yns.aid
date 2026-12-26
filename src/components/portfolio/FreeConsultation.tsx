@@ -181,7 +181,7 @@ useEffect(() => {
                 sm:text-sm
               "
             >
-              استشارة مجانية 
+             {ar ? "استشارة مجانية" : "Free consultation"}
             </p>
 
             <p
