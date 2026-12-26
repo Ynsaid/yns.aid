@@ -180,26 +180,28 @@ const MarqueeRow = ({
   );
 };
 
-const Skills = () => {
-const { t, i18n } = useTranslation();
+const query = useQuery({
+  queryKey: ["public-skills"],
 
-  const [skills, setSkills] = useState<Skill[]>([]);
+  retry: false,
 
-  useEffect(() => {
-    const fetchSkills = async () => {
-      const { data, error } = await supabase
-        .from('skills')
-        .select('*');
+  queryFn: async ({ signal }) => {
+    const { data, error } = await supabase
+      .from("skills")
+      .select("*")
+      .abortSignal(signal)
+      .returns<Skill[]>();
 
-      if (error) {
-        console.error('Error fetching skills:', error);
-      } else {
-        setSkills(data || []);
-      }
-    };
+    if (error) throw error;
 
-    fetchSkills();
-  }, []);
+    return data;
+  },
+});
+
+const skills = useMemo(
+  () => query.data ?? [],
+  [query.data]
+);
 
   // Split skills across the 3 rows in turn
   const rows = useMemo(() => {
