@@ -206,8 +206,14 @@ export default function Login() {
               type="button"
               disabled={loading}
               aria-label={
-                showPassword ? "Hide password" : "Show password"
-              }
+  showPassword
+    ? isRTL
+      ? "إخفاء كلمة المرور"
+      : "Hide password"
+    : isRTL
+      ? "إظهار كلمة المرور"
+      : "Show password"
+}
               aria-pressed={showPassword}
               onClick={() => {
                 setShowPassword((previous) => !previous);
