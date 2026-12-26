@@ -72,7 +72,11 @@ useEffect(() => {
             dark:bg-blue-950
             dark:text-white
           "
-          aria-label="إغلاق الاستشارة المجانية"
+          aria-label={
+  ar
+    ? "إغلاق الاستشارة المجانية"
+    : "Close consultation"
+}
         >
           <X className="h-3.5 w-3.5" />
         </button>
