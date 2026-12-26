@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from '@/lib/supabase';
 import { useTranslation } from 'react-i18next';
 
