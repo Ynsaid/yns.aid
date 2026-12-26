@@ -1,40 +1,36 @@
-
-import { CalendarDays, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const FreeConsultation = () => {
   const [expanded, setExpanded] = useState(false);
   const [visible, setVisible] = useState(true);
 
-  const closeTimeoutRef = useRef(null);
+const ar = useTranslation().i18n.dir() === "rtl";
 
-  useEffect(() => {
-    const openAndClose = () => {
-      setExpanded(true);
+useEffect(() => {
+  if (!visible) return;
 
-      closeTimeoutRef.current = setTimeout(() => {
-        setExpanded(false);
-      }, 3000);
-    };
+  if (
+    window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+  ) {
+    return;
+  }
 
-    const initialTimeout = setTimeout(() => {
-      openAndClose();
-    }, 1500);
+  const openTimer = window.setTimeout(() => {
+    setExpanded(true);
+  }, 1500);
 
-    
-    const interval = setInterval(() => {
-      openAndClose();
-    }, 7000);
+  const closeTimer = window.setTimeout(() => {
+    setExpanded(false);
+  }, 4500);
 
-    return () => {
-      clearTimeout(initialTimeout);
-      clearInterval(interval);
-
-      if (closeTimeoutRef.current) {
-        clearTimeout(closeTimeoutRef.current);
-      }
-    };
-  }, []);
+  return () => {
+    window.clearTimeout(openTimer);
+    window.clearTimeout(closeTimer);
+  };
+}, [visible]);
 
   if (!visible) return null;
 
