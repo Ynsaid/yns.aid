@@ -395,7 +395,7 @@ const Portfolio = () => {
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
+                  onClick={() => setActiveTab(tab.id)}
                   className={`${
                     activeTab === tab.id
                       ? "text-white"
