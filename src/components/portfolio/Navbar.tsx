@@ -51,49 +51,34 @@ const Navbar = () => {
     };
   }, []);
 
-  // Move the pill under the active link
-  const updatePill = () => {
-    const el = linkRefs.current[activeKey];
-    if (!el) return;
-    setPill({ left: el.offsetLeft, width: el.offsetWidth, ready: true });
+  useLayoutEffect(() => {
+  let active = true;
+
+  const update = () => {
+    const element = linkRefs.current[activeKey];
+
+    if (!active || !element) return;
+
+    setPill({
+      left: element.offsetLeft,
+      width: element.offsetWidth,
+      ready: true,
+    });
   };
 
-  useLayoutEffect(() => {
-    updatePill();
-    window.addEventListener("resize", updatePill);
-    return () => window.removeEventListener("resize", updatePill);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey, i18n.language]);
+  update();
 
-  // Recalculate after fonts load (widths can change)
-  useEffect(() => {
-    document.fonts?.ready.then(updatePill);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  document.fonts?.ready.then(update);
 
-  // Detect the visible section while scrolling
-  useEffect(() => {
-    const sections = navItems
-      .map((i) => document.querySelector(i.href))
-      .filter(Boolean) as Element[];
+  window.addEventListener("resize", update);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const item = navItems.find(
-              (i) => i.href === `#${entry.target.id}`
-            );
-            if (item) setActiveKey(item.key);
-          }
-        });
-      },
-      { rootMargin: "-40% 0px -55% 0px" }
-    );
+  return () => {
+    active = false;
 
-    sections.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, []);
+    window.removeEventListener("resize", update);
+  };
+}, [activeKey, i18n.language]);
+
 
   const renderControls = () => (
     <div className="flex items-center gap-1 bg-gray-100/80 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/50 rounded-full p-1 backdrop-blur-md transition-colors duration-300 w-fit">
