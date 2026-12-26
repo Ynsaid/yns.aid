@@ -488,17 +488,62 @@ const handleUpdateProject = async () => {
     }
   };
 
-  const handleDeleteCertificate = async (id: number, imageName: string) => {
-    const { error } = await supabase.from("certificates").delete().eq("id", id);
-    if (error) {
-      console.error(error);
-    } else {
-      setCertificates(certificates.filter((cert) => cert.id !== id));
-      if (imageName) {
-        await supabase.storage.from("Certificates").remove([imageName]);
-      }
+const handleDeleteCertificate = async (id: number) => {
+  if (!window.confirm("هل أنت متأكد من حذف الشهادة؟")) {
+    return;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("certificates")
+      .delete()
+      .eq("id", id)
+      .select("id, image")
+      .single();
+
+    if (error || !data || data.id !== id) {
+      window.alert("تعذر تأكيد حذف الشهادة");
+      return;
     }
-  };
+
+    setCertificates((previous) =>
+      previous.filter((cert) => cert.id !== id)
+    );
+
+    const imageName = data.image;
+
+    if (!imageName) return;
+
+    const { data: references, error: checkError } =
+      await supabase
+        .from("certificates")
+        .select("id")
+        .eq("image", imageName)
+        .limit(1);
+
+    if (checkError || !references) {
+      window.alert(
+        "تم حذف الشهادة، لكن تعذر التحقق من الملف"
+      );
+      return;
+    }
+
+    if (references.length > 0) return;
+
+    const { data: removed, error: storageError } =
+      await supabase.storage
+        .from("Certificates")
+        .remove([imageName]);
+
+    if (storageError || !removed?.length) {
+      window.alert(
+        "تم حذف الشهادة، لكن تعذر تأكيد حذف الملف"
+      );
+    }
+  } catch {
+    window.alert("حدث خطأ أثناء عملية الحذف");
+  }
+};
 
   const navItems = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
