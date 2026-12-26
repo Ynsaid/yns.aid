@@ -575,7 +575,7 @@ const Portfolio = () => {
 
                           <div className="flex justify-between items-center gap-2">
                             <p className="text-gray-300 text-xs line-clamp-1">
-                              {cert.issuer || "Verified Certificate"}
+                              {cert.issuer || (ar ? "شهادة" : "Certificate")}
                             </p>
 
                             {cert.url && (
