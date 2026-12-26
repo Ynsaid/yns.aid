@@ -27,6 +27,21 @@ async function sendEmail(
   if (!form.current || sending.current) return;
 
   const ar = i18n.dir() === "rtl";
+  const fields = new FormData(form.current);
+
+if (
+  ["user_name", "user_email", "message"].some(
+    (name) => !String(fields.get(name) ?? "").trim()
+  )
+) {
+  toast.error(
+    ar
+      ? "أكمل جميع الحقول."
+      : "Please complete all fields."
+  );
+
+  return;
+}
 
   const {
     VITE_SERVICE: service,
