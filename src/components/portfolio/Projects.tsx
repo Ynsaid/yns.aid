@@ -371,7 +371,13 @@ const Portfolio = () => {
                 size="sm"
                 variant="outline"
                 className="border-gray-300 dark:border-white/20 bg-white dark:bg-black text-black dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 text-xs"
-                onClick={() => window.open(project.githubUrl, "_blank")}
+                onClick={() =>
+  window.open(
+    project.githubUrl,
+    "_blank",
+    "noopener,noreferrer"
+  )
+}
                 aria-label="Redirect to Github Project Button"
               >
                 <Github className="h-3 w-3" />
