@@ -402,55 +402,63 @@ const fetchVisitorsCharts = async () => {
   };
 
   const handleUpdateProject = async () => {
-    if (!editingProjectId) return;
+const handleUpdateProject = async () => {
+  if (editingProjectId === null) return;
 
-    let imageUrl = newProject.image;
+  let imageUrl = newProject.image;
 
-    if (imageFile) {
-      const uploadedUrl = await uploadImageAndGetName(imageFile);
-      if (uploadedUrl) {
-        imageUrl = uploadedUrl;
-      }
+  if (imageFile) {
+    const uploaded = await uploadImageAndGetName(imageFile);
+
+    if (!uploaded) {
+      window.alert("فشل رفع الصورة. لم يتم تعديل المشروع.");
+      return;
     }
 
-    const updatedData = {
-      ...newProject,
-      image: imageUrl,
-      technologies: newProject.technologies
-        .split(",")
-        .map((t) => t.trim()),
-    };
+    imageUrl = uploaded;
+  }
 
-    const { data, error } = await supabase
-      .from("projects")
-      .update(updatedData)
-      .eq("id", editingProjectId)
-      .select();
-
-    if (error) {
-      console.error(error);
-    } else if (data) {
-      const updatedProjects = projects.map((project) =>
-        project.id === editingProjectId ? data[0] : project
-      );
-      setProjects(updatedProjects);
-      setEditingProjectId(null);
-      setIsEditingProject(false);
-      setIsAddingProject(false);
-      setImageFile(null);
-      setNewProject({
-        title: "",
-        description: "",
-        description_ar: "",
-        image: "",
-        technologies: "",
-        liveUrl: "",
-        type: "",
-        githubUrl: "",
-      });
-    }
+  const updatedData = {
+    ...newProject,
+    image: imageUrl,
+    technologies: newProject.technologies
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean),
   };
 
+  const { data: saved, error } = await supabase
+    .from("projects")
+    .update(updatedData)
+    .eq("id", editingProjectId)
+    .select()
+    .single();
+
+  if (error || !saved || saved.id !== editingProjectId) {
+    window.alert("تعذّر تأكيد الحفظ. راجع المشروع قبل إعادة المحاولة.");
+    return;
+  }
+
+  setProjects((previous) =>
+    previous.map((p) => p.id === saved.id ? saved : p)
+  );
+
+  setEditingProjectId(null);
+  setIsEditingProject(false);
+  setIsAddingProject(false);
+  setImageFile(null);
+
+  setNewProject({
+    title: "",
+    description: "",
+    description_ar: "",
+    image: "",
+    technologies: "",
+    liveUrl: "",
+    type: "",
+    githubUrl: "",
+  });
+};
   const handleDeleteProject = async (id: number) => {
     const { error } = await supabase.from("projects").delete().eq("id", id);
     if (error) console.error(error);
