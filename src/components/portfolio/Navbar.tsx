@@ -148,7 +148,7 @@ const Navbar = () => {
 
           {/* Desktop Navigation with sliding bubble */}
           <div
-            dir={i18n.language === "ar" ? "rtl" : "ltr"}
+            dir={i18n.dir()}
             className="hidden md:flex relative items-center gap-1 rounded-full p-1 bg-gray-100/60 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/50 backdrop-blur-md"
           >
             <span
@@ -205,7 +205,7 @@ const Navbar = () => {
         {isOpen && (
           <div className="md:hidden animate-fade-in">
             <div
-              dir={i18n.language === "ar" ? "rtl" : "ltr"}
+              dir={i18n.dir()}
               className="px-2 pt-2 pb-4 space-y-2 sm:px-3 bg-white/90 dark:bg-black/40 backdrop-blur-md rounded-lg mb-4 shadow-lg border border-gray-200 dark:border-white/10 transition-colors duration-300"
             >
               <div className="flex flex-col space-y-1">
