@@ -305,7 +305,7 @@ const Portfolio = () => {
 
         <div className="absolute top-3 left-3 z-20">
           <span className="bg-black/70 text-white text-[10px] font-medium px-2 py-1 rounded-full backdrop-blur">
-            {categoryMap[project.type] || "Project"}
+            {category}
           </span>
         </div>
 
