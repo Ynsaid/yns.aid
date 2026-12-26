@@ -138,7 +138,7 @@ const Navbar = () => {
           >
             <span
               aria-hidden="true"
-              className="absolute top-1 bottom-1 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600 shadow-md transition-all duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none"
+              className="absolute top-1 bottom-1 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600 shadow-md transition-all duration-500 ease-out motion-reduce:transition-none"
               style={{
                 left: pill.left,
                 width: pill.width,
