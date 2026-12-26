@@ -382,6 +382,7 @@ const fetchVisitorsCharts = async () => {
   const handleEditProject = (id: number) => {
     const projectToEdit = projects.find((project) => project.id === id);
     if (projectToEdit) {
+      setImageFile(null);
       setNewProject({
         title: projectToEdit.title,
         description: projectToEdit.description,
@@ -728,10 +729,22 @@ const handleUpdateProject = async () => {
         <h2 className="text-2xl font-semibold">Projects Management</h2>
         <Button
           onClick={() => {
-            setIsAddingProject(true);
-            setIsEditingProject(false);
-            setEditingProjectId(null);
-          }}
+  setIsAddingProject(true);
+  setIsEditingProject(false);
+  setEditingProjectId(null);
+  setImageFile(null);
+
+  setNewProject({
+    title: "",
+    description: "",
+    description_ar: "",
+    image: "",
+    technologies: "",
+    liveUrl: "",
+    type: "",
+    githubUrl: "",
+  });
+}}
           className="bg-blue-600 text-white hover:bg-blue-700"
         >
           <Plus className="h-4 w-4 mr-2" />
@@ -788,15 +801,15 @@ const handleUpdateProject = async () => {
           />
 
           <Input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              if (e.target.files && e.target.files[0]) {
-                setImageFile(e.target.files[0]);
-              }
-            }}
-            className={inputClass}
-          />
+  key={editingProjectId ?? "new-project"}
+  type="file"
+  accept="image/*"
+  aria-label="Project image"
+  onChange={(e) =>
+    setImageFile(e.target.files?.[0] ?? null)
+  }
+  className={inputClass}
+/>
 
           <Input
             placeholder="Technologies (comma separated)"
