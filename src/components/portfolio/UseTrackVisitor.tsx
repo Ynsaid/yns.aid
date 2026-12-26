@@ -1,20 +1,27 @@
-import { supabase } from "@/lib/supabase";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
-function UseTrackVisitor() {
+import { supabase } from "@/lib/supabase";
+
+export default function useTrackVisitor() {
+  const sent = useRef(false);
+
   useEffect(() => {
-    const track = async () => {
-      try {
-        await supabase.from("Visitors").insert({
-          ip_address: window.location.hostname, 
+    if (sent.current) return;
+
+    sent.current = true;
+
+    async function track() {
+      const { error } = await supabase
+        .from("Visitors")
+        .insert({
           user_agent: navigator.userAgent,
         });
-      } catch (error) {
-        console.error("Error logging visitor:", error);
-      }
-    };
-    track();
+
+      if (error) throw error;
+    }
+
+    void track().catch(() => {
+      console.warn("View not recorded");
+    });
   }, []);
 }
-
-export default UseTrackVisitor;
