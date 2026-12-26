@@ -279,7 +279,7 @@ const Portfolio = () => {
 
   const useSlider = filteredProjects.length > 8;
 
-  const renderProjectCard = (project: any) => {
+  const renderProjectCard = (project: (typeof projects)[number]) => {
     const isNew = project.created_at
       ? (new Date().getTime() - new Date(project.created_at).getTime()) /
           (1000 * 3600 * 24) <
