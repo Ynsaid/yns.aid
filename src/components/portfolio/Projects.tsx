@@ -513,7 +513,13 @@ const Portfolio = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {certificates.length > 0 ? (
+              {cq.isError || cq.isPaused ? (
+  retry(() => void cq.refetch())
+) : cq.isPending ? (
+  <p className="text-center">
+    {ar ? "جارٍ تحميل الشهادات..." : "Loading..."}
+  </p>
+) : certificates.length > 0 ? (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {certificates.map((cert) => {
                     const isPdf = cert.imageUrl?.toLowerCase().includes(".pdf");
