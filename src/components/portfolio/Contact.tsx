@@ -12,7 +12,8 @@ import { useTranslation } from 'react-i18next';
 
 const Contact = () => {
   const form = useRef<HTMLFormElement>(null);
-  const [loading, setLoading] = useState(false);
+const sending = useRef(false);
+const [loading, setLoading] = useState(false);
 
  const { t, i18n } = useTranslation();
 
