@@ -10,7 +10,7 @@ import Services from '@/components/portfolio/Services';
 import MouseGlow from '@/components/portfolio/MouseGlow';
 import useTrackVisitor from "@/components/portfolio/UseTrackVisitor";
 const Index = () => {
-    UseTrackVisitor();
+    useTrackVisitor();
   return (
        <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom right, #001C41, #194994, #001C41)' }}>
       <MouseGlow /> 
