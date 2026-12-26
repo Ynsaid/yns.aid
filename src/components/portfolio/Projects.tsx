@@ -286,11 +286,9 @@ const Portfolio = () => {
         30
       : false;
 
-    const categoryMap: Record<string, string> = {
-      website: "Website",
-      ai: "AI App",
-      uiux: "UI/UX",
-    };
+    const category = projectTabs.find(
+  (item) => item.id === project.type
+)?.label;
 
     return (
       <div
