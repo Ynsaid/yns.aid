@@ -1,9 +1,8 @@
-'use client';
-
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from '@/lib/supabase';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from "react-i18next";
+import { supabase } from "@/lib/supabase";
+import type { IconType } from "react-icons";
 
 import {
   SiHtml5,
@@ -41,60 +40,21 @@ import {
   SiDart,
   SiFlutter,
   SiAndroidstudio,
-} from 'react-icons/si';
+} from "react-icons/si";
 
-import { RiJavaLine } from 'react-icons/ri';
-import { BsFiletypeXml } from 'react-icons/bs';
-import { FaTools, FaCode } from 'react-icons/fa';
-
-// Mapping of skill names to their corresponding icons
-const skillIcons: Record<string, JSX.Element> = {
-  html: <SiHtml5 className="w-8 h-8 text-orange-500" />,
-  css: <SiCss3 className="w-8 h-8 text-blue-500" />,
-  javascript: <SiJavascript className="w-8 h-8 text-yellow-400" />,
-  typescript: <SiTypescript className="w-8 h-8 text-blue-400" />,
-  react: <SiReact className="w-8 h-8 text-cyan-400" />,
-  nextjs: <SiNextdotjs className="w-8 h-8 text-black dark:text-white" />,
-  redux: <SiRedux className="w-8 h-8 text-purple-500" />,
-  node: <SiNodedotjs className="w-8 h-8 text-green-500" />,
-  express: <SiExpress className="w-8 h-8 text-black dark:text-white" />,
-  mongodb: <SiMongodb className="w-8 h-8 text-green-600" />,
-  mysql: <SiMysql className="w-8 h-8 text-blue-500" />,
-  postgresql: <SiPostgresql className="w-8 h-8 text-blue-700" />,
-  firebase: <SiFirebase className="w-8 h-8 text-yellow-500" />,
-  supabase: <SiSupabase className="w-8 h-8 text-green-400" />,
-  tailwind: <SiTailwindcss className="w-8 h-8 text-sky-400" />,
-  bootstrap: <SiBootstrap className="w-8 h-8 text-purple-600" />,
-  kotlin: <SiKotlin className="w-8 h-8 text-purple-300" />,
-  java: <RiJavaLine className="w-8 h-8 text-red-500" />,
-  python: <SiPython className="w-8 h-8 text-yellow-300" />,
-  dart: <SiDart className="w-8 h-8 text-sky-500" />,
-  flutter: <SiFlutter className="w-8 h-8 text-blue-400" />,
-  php: <SiPhp className="w-8 h-8 text-indigo-400" />,
-  androidstudio: <SiAndroidstudio className="w-8 h-8 text-green-600" />,
-  figma: <SiFigma className="w-8 h-8 text-pink-400" />,
-  canva: <SiCanva className="w-8 h-8 text-indigo-400" />,
-  illustrator: <SiAdobeillustrator className="w-8 h-8 text-orange-400" />,
-  photoshop: <SiAdobephotoshop className="w-8 h-8 text-blue-400" />,
-  git: <SiGit className="w-8 h-8 text-orange-500" />,
-  github: <SiGithub className="w-8 h-8 text-black dark:text-white" />,
-  docker: <SiDocker className="w-8 h-8 text-blue-400" />,
-  vite: <SiVite className="w-8 h-8 text-yellow-400" />,
-  framer: <SiFramer className="w-8 h-8 text-black dark:text-white" />,
-  jquery: <SiJquery className="w-8 h-8 text-blue-400" />,
-  linux: <SiLinux className="w-8 h-8 text-yellow-500 dark:text-yellow-100" />,
-  ubuntu: <SiUbuntu className="w-8 h-8 text-orange-400" />,
-  cplusplus: <SiCplusplus className="w-8 h-8 text-blue-400" />,
-  tools: <FaTools className="w-8 h-8 text-gray-400" />,
-  xml: <BsFiletypeXml className="w-8 h-8 text-orange-400" />,
-  code: <FaCode className="w-8 h-8 text-gray-300" />,
-};
+import { RiJavaLine } from "react-icons/ri";
+import { BsFiletypeXml } from "react-icons/bs";
+import { FaTools, FaCode } from "react-icons/fa";
 
 type Skill = {
-  id: number;
+  id: number | string;
   name: string;
-  level: number;
-  category: string;
+};
+
+type RowProps = {
+  skills: Skill[];
+  reverse: boolean;
+  duration: number;
 };
 
 const ROWS = [
@@ -103,36 +63,97 @@ const ROWS = [
   { reverse: false, duration: 40 },
 ];
 
-const MIN_ITEMS_PER_HALF = 12;
+const MIN_ITEMS_PER_HALF = 14;
 
-const SkillCard = ({ skill }: { skill: Skill }) => {
-  const icon =
-    skillIcons[skill.name.toLowerCase()] ?? (
-      <FaCode className="w-8 h-8 text-gray-400" />
-    );
+const icons = new Map<string, [IconType, string]>([
+  ["html", [SiHtml5, "text-orange-500"]],
+  ["css", [SiCss3, "text-blue-500"]],
+  ["javascript", [SiJavascript, "text-yellow-400"]],
+  ["typescript", [SiTypescript, "text-blue-400"]],
+  ["react", [SiReact, "text-cyan-400"]],
+  ["nextjs", [SiNextdotjs, "text-black dark:text-white"]],
+  ["redux", [SiRedux, "text-purple-500"]],
+  ["node", [SiNodedotjs, "text-green-500"]],
+  ["express", [SiExpress, "text-black dark:text-white"]],
+  ["mongodb", [SiMongodb, "text-green-600"]],
+  ["mysql", [SiMysql, "text-blue-500"]],
+  ["postgresql", [SiPostgresql, "text-blue-700"]],
+  ["firebase", [SiFirebase, "text-yellow-500"]],
+  ["supabase", [SiSupabase, "text-green-400"]],
+  ["tailwind", [SiTailwindcss, "text-sky-400"]],
+  ["bootstrap", [SiBootstrap, "text-purple-600"]],
+  ["kotlin", [SiKotlin, "text-purple-300"]],
+  ["java", [RiJavaLine, "text-red-500"]],
+  ["python", [SiPython, "text-yellow-300"]],
+  ["dart", [SiDart, "text-sky-500"]],
+  ["flutter", [SiFlutter, "text-blue-400"]],
+  ["php", [SiPhp, "text-indigo-400"]],
+  ["androidstudio", [SiAndroidstudio, "text-green-600"]],
+  ["figma", [SiFigma, "text-pink-400"]],
+  ["canva", [SiCanva, "text-indigo-400"]],
+  ["illustrator", [SiAdobeillustrator, "text-orange-400"]],
+  ["photoshop", [SiAdobephotoshop, "text-blue-400"]],
+  ["git", [SiGit, "text-orange-500"]],
+  ["github", [SiGithub, "text-black dark:text-white"]],
+  ["docker", [SiDocker, "text-blue-400"]],
+  ["vite", [SiVite, "text-yellow-400"]],
+  ["framer", [SiFramer, "text-black dark:text-white"]],
+  ["jquery", [SiJquery, "text-blue-400"]],
+  ["linux", [SiLinux, "text-yellow-500 dark:text-yellow-100"]],
+  ["ubuntu", [SiUbuntu, "text-orange-400"]],
+  ["cplusplus", [SiCplusplus, "text-blue-400"]],
+  ["tools", [FaTools, "text-gray-400"]],
+  ["xml", [BsFiletypeXml, "text-orange-400"]],
+  ["code", [FaCode, "text-gray-400"]],
+]);
+
+const aliases = new Map([
+  ["html5", "html"],
+  ["css3", "css"],
+  ["reactjs", "react"],
+  ["nodejs", "node"],
+  ["expressjs", "express"],
+  ["tailwindcss", "tailwind"],
+  ["adobeillustrator", "illustrator"],
+  ["adobephotoshop", "photoshop"],
+  ["framermotion", "framer"],
+]);
+
+function SkillCard({ skill }: { skill: Skill }) {
+  const key = skill.name
+    .toLowerCase()
+    .replace(/\+/g, "plus")
+    .replace(/[^a-z0-9]/g, "");
+
+  const [Icon, color] = icons.get(aliases.get(key) ?? key) ?? [
+    FaCode,
+    "text-gray-400",
+  ];
 
   return (
-    <div className="flex flex-col items-center gap-2 mr-6 shrink-0">
-      <div className="w-16 h-16 flex items-center justify-center bg-black/5 dark:bg-white/5 rounded-lg hover:bg-black/10 dark:hover:bg-white/20 transition duration-300">
-        {icon}
+    <div className="flex shrink-0 flex-col items-center gap-2">
+      <div
+        className="flex h-16 w-16 items-center justify-center
+        rounded-lg bg-black/5 transition-colors duration-300
+        hover:bg-black/10 dark:bg-white/5 dark:hover:bg-white/20"
+      >
+        <Icon
+          aria-hidden="true"
+          className={`h-8 w-8 ${color}`}
+        />
       </div>
 
-      <span className="text-sm text-gray-600 dark:text-white text-center whitespace-nowrap">
+      <span
+        dir="auto"
+        className="text-center text-sm text-gray-600 dark:text-white"
+      >
         {skill.name}
       </span>
     </div>
   );
-};
+}
 
-const MarqueeRow = ({
-  skills,
-  reverse,
-  duration,
-}: {
-  skills: Skill[];
-  reverse: boolean;
-  duration: number;
-}) => {
+function MarqueeRow({ skills, reverse, duration }: RowProps) {
   if (skills.length === 0) return null;
 
   const repeats = Math.ceil(
@@ -147,29 +168,23 @@ const MarqueeRow = ({
   return (
     <div
       dir="ltr"
-      className="marquee-mask overflow-hidden"
-      style={{
-        maskImage:
-          'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
-        WebkitMaskImage:
-          'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
-      }}
+      className="skills-mask overflow-hidden"
     >
       <div
-        className="marquee-track flex w-max py-2"
+        className="skills-track flex w-max py-2"
         style={{
           animationDuration: `${duration}s`,
-          animationDirection: reverse ? 'reverse' : 'normal',
+          animationDirection: reverse ? "reverse" : "normal",
         }}
       >
         {[0, 1].map((copy) => (
           <div
             key={copy}
-            className="flex shrink-0"
+            className="flex shrink-0 gap-6 pr-6"
           >
             {half.map((skill, i) => (
               <SkillCard
-                key={`${copy}-${skill.id}-${i}`}
+                key={`${skill.id}-${i}`}
                 skill={skill}
               />
             ))}
@@ -178,36 +193,43 @@ const MarqueeRow = ({
       </div>
     </div>
   );
-};
+}
 
-const query = useQuery({
-  queryKey: ["public-skills"],
+export default function Skills() {
+  const { t, i18n } = useTranslation();
 
-  retry: false,
+  const ar = i18n.dir() === "rtl";
 
-  queryFn: async ({ signal }) => {
-    const { data, error } = await supabase
-      .from("skills")
-      .select("*")
-      .abortSignal(signal)
-      .returns<Skill[]>();
+  const query = useQuery({
+    queryKey: ["public-skills"],
+    retry: false,
 
-    if (error) throw error;
+    queryFn: async ({ signal }) => {
+      const { data, error } = await supabase
+        .from("skills")
+        .select("id, name")
+        .order("id", {
+          ascending: true,
+        })
+        .abortSignal(signal)
+        .returns<Skill[]>();
 
-    return data;
-  },
-});
+      if (error) throw error;
 
-const skills = useMemo(
-  () => query.data ?? [],
-  [query.data]
-);
+      return data.filter(
+        (skill) =>
+          typeof skill.name === "string" &&
+          skill.name.trim() !== ""
+      );
+    },
+  });
 
-  // Split skills across the 3 rows in turn
+  const skills = query.data;
+
   const rows = useMemo(() => {
     const result: Skill[][] = ROWS.map(() => []);
 
-    skills.forEach((skill, i) => {
+    skills?.forEach((skill, i) => {
       result[i % ROWS.length].push(skill);
     });
 
@@ -217,10 +239,12 @@ const skills = useMemo(
   return (
     <section
       id="skills"
-      className="py-20 px-4 bg-white dark:bg-blue-900/20"
+      aria-labelledby="skills-title"
+      className="bg-white px-4 py-20 text-gray-700
+      dark:bg-blue-900/20 dark:text-white"
     >
       <style>{`
-        @keyframes marquee-scroll {
+        @keyframes skills-scroll {
           from {
             transform: translateX(0);
           }
@@ -230,56 +254,109 @@ const skills = useMemo(
           }
         }
 
-        .marquee-track {
-          animation-name: marquee-scroll;
-          animation-timing-function: linear;
-          animation-iteration-count: infinite;
+        .skills-mask {
+          -webkit-mask-image: linear-gradient(
+            to right,
+            transparent,
+            black 8%,
+            black 92%,
+            transparent
+          );
+
+          mask-image: linear-gradient(
+            to right,
+            transparent,
+            black 8%,
+            black 92%,
+            transparent
+          );
         }
 
-        .marquee-mask:hover .marquee-track {
+        .skills-track {
+          animation: skills-scroll linear infinite;
+        }
+
+        .skills-mask:hover .skills-track {
           animation-play-state: paused;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .marquee-track {
-            animation: none;
-          }
         }
       `}</style>
 
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-4xl font-bold text-black dark:text-white text-center mb-12">
-          {t('skills.title')}
+      <div className="mx-auto max-w-6xl text-center">
+        <h2
+          id="skills-title"
+          className="mb-12 text-4xl font-bold
+          text-black dark:text-white"
+        >
+          {t("skills.title")}
         </h2>
 
-        {/* Accessible skills list */}
-        {skills.length > 0 && (
-          <ul className="sr-only">
-            {skills.map((skill) => (
-              <li key={skill.id}>
-                {skill.name}
-              </li>
-            ))}
-          </ul>
-        )}
+        {!skills && query.isPaused ? (
+          <p role="status">
+            {ar
+              ? "في انتظار عودة الاتصال بالإنترنت…"
+              : "Waiting for a connection…"}
+          </p>
+        ) : !skills && query.isError ? (
+          <div role="alert">
+            <p>
+              {ar
+                ? "تعذّر تحميل المهارات."
+                : "Could not load skills."}
+            </p>
 
-        {/* Visual animation hidden from screen readers */}
-        <div
-          aria-hidden="true"
-          className="flex flex-col gap-6"
-        >
-          {ROWS.map((row, i) => (
-            <MarqueeRow
-              key={i}
-              skills={rows[i]}
-              reverse={row.reverse}
-              duration={row.duration}
-            />
-          ))}
-        </div>
+            <button
+              type="button"
+              className="mt-3 text-blue-600 underline
+              dark:text-blue-400"
+              onClick={() => void query.refetch()}
+            >
+              {ar ? "إعادة المحاولة" : "Try again"}
+            </button>
+          </div>
+        ) : !skills ? (
+          <p role="status">
+            {ar
+              ? "جارٍ تحميل المهارات…"
+              : "Loading skills…"}
+          </p>
+        ) : skills.length === 0 ? (
+          <p>
+            {ar
+              ? "لا توجد مهارات لعرضها حاليًا."
+              : "No skills to display yet."}
+          </p>
+        ) : (
+          <>
+            <ul
+              className="sr-only
+              motion-reduce:not-sr-only
+              motion-reduce:flex
+              motion-reduce:flex-wrap
+              motion-reduce:justify-center
+              motion-reduce:gap-6"
+            >
+              {skills.map((skill) => (
+                <li key={skill.id}>
+                  <SkillCard skill={skill} />
+                </li>
+              ))}
+            </ul>
+
+            <div
+              aria-hidden="true"
+              className="flex flex-col gap-6 motion-reduce:hidden"
+            >
+              {ROWS.map((row, i) => (
+                <MarqueeRow
+                  key={i}
+                  skills={rows[i]}
+                  {...row}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </section>
   );
-};
-
-export default Skills;
+}
