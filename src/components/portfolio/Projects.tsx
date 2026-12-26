@@ -453,7 +453,13 @@ const Portfolio = () => {
                 ))}
               </div>
 
-              {filteredProjects.length > 0 ? (
+              {pq.isError || pq.isPaused ? (
+  retry(() => void pq.refetch())
+) : pq.isPending ? (
+  <p className="text-center">
+    {ar ? "جارٍ تحميل المشاريع..." : "Loading..."}
+  </p>
+) : filteredProjects.length > 0 ? (
                 useSlider ? (
                   <div className="relative">
                     <Swiper
