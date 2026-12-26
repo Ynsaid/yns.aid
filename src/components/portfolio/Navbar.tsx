@@ -107,7 +107,7 @@ const Navbar = () => {
             type="button"
             onClick={() => i18n.changeLanguage(lang.code)}
             className={`px-4 py-1.5 text-sm font-medium rounded-full transition-all duration-300 ${
-              i18n.language === lang.code
+              (i18n.resolvedLanguage || i18n.language).split("-")[0] === lang.code
                 ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md"
                 : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             }`}
