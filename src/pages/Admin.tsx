@@ -461,10 +461,64 @@ const handleUpdateProject = async () => {
   });
 };
   const handleDeleteProject = async (id: number) => {
-    const { error } = await supabase.from("projects").delete().eq("id", id);
-    if (error) console.error(error);
-    else setProjects(projects.filter((project) => project.id !== id));
-  };
+  if (editingProjectId === id) {
+    window.alert("ألغِ تعديل المشروع أولًا");
+    return;
+  }
+
+  if (!window.confirm("هل تريد حذف هذا المشروع؟")) {
+    return;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("projects")
+      .delete()
+      .eq("id", id)
+      .select("id, image")
+      .single();
+
+    if (error || !data || data.id !== id) {
+      window.alert("تعذر تأكيد حذف المشروع");
+      return;
+    }
+
+    setProjects((previous) =>
+      previous.filter((project) => project.id !== id)
+    );
+
+    const imageName = data.image;
+
+    if (!imageName) return;
+
+    const { data: references, error: checkError } =
+      await supabase
+        .from("projects")
+        .select("id")
+        .eq("image", imageName)
+        .limit(1);
+
+    if (checkError || !references) {
+      window.alert("تعذر التحقق من الصورة القديمة");
+      return;
+    }
+
+    if (references.length > 0) return;
+
+    const { data: removed, error: storageError } =
+      await supabase.storage
+        .from("project-images")
+        .remove([imageName]);
+
+    if (storageError || !removed?.length) {
+      window.alert(
+        "تم حذف المشروع، لكن تعذر تأكيد حذف الصورة"
+      );
+    }
+  } catch {
+    window.alert("حدث خطأ أثناء حذف المشروع");
+  }
+};
 
   const handleAddCertificate = async () => {
     if (newCertificate.title && certFile) {
