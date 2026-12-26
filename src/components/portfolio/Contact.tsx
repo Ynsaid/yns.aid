@@ -134,7 +134,7 @@ if (
                 id="name"
                 name="user_name"
                 placeholder={t('contact.name')}
-                className="bg-black/5 dark:bg-white/5 border-black/20 dark:border-white/20 text-white placeholder:text-gray-400"
+                className="bg-black/5 dark:bg-white/5 border-black/20 dark:border-white/20 text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400"
                 required
               />
             </div>
