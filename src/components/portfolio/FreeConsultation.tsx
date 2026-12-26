@@ -40,7 +40,7 @@ useEffect(() => {
         fixed
         bottom-4
         right-4
-        z-[9999]
+        z-40
         sm:bottom-5
         sm:right-5
       "
