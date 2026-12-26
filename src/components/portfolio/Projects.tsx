@@ -352,7 +352,13 @@ const Portfolio = () => {
               <Button
                 size="sm"
                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs"
-                onClick={() => window.open(project.liveUrl, "_blank")}
+                onClick={() =>
+  window.open(
+    project.liveUrl,
+    "_blank",
+    "noopener,noreferrer"
+  )
+}
                 aria-label="Redirect to Live Project Button"
               >
                 <ExternalLink className="h-3 w-3 mr-1" />
