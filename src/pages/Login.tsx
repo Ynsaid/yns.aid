@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-const APP_BASE_URL = "https://yns-aid-9a62.vercel.app";
+const APP_BASE_URL = window.location.origin;
 
 export default function Login() {
   const { t, i18n } = useTranslation();
