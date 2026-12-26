@@ -27,140 +27,248 @@ import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
 
-type ProjectCategory = "all" | "website" |"mobile"| "ai" | "uiux";
+type Project = {
+  id: string | number;
+  title: string;
+  description: string;
+  description_ar?: string;
+  type?: string;
+  image?: string;
+  created_at?: string;
+  technologies?: string[] | string;
+  liveUrl?: string;
+  githubUrl?: string;
+};
+
+type Cert = {
+  id: string | number;
+  title: string;
+  image: string;
+  issuer?: string;
+};
+
+function safeUrl(value?: string) {
+  if (!value) return "";
+
+  try {
+    const url = new URL(value);
+
+    return ["https:", "http:"].includes(url.protocol)
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
+}
+
 const Portfolio = () => {
   const { t, i18n } = useTranslation();
 
+  const ar = i18n.dir() === "rtl";
+
+  const tabs = [
+    {
+      id: "projects",
+      label: t("projects.projects"),
+    },
+    {
+      id: "certificates",
+      label: t("projects.certificates"),
+    },
+    {
+      id: "positions",
+      label: t("projects.positions"),
+    },
+  ] as const;
+
   const [activeTab, setActiveTab] = useState<
-    "projects" | "certificates" | "positions"
+    (typeof tabs)[number]["id"]
   >("projects");
 
   const [projectCategory, setProjectCategory] =
-    useState<ProjectCategory>("all");
+    useState("all");
 
-  const [projects, setProjects] = useState<any[]>([]);
-  const [certificates, setCertificates] = useState<any[]>([]);
-  const [positions, setPositions] = useState<any[]>([]);
-
-  const [previewFile, setPreviewFile] = useState<{
-    url: string;
-    type: "image" | "pdf";
-  } | null>(null);
-
-  const tabs = [
-    { id: "projects", label: t("projects.projects") },
-    { id: "certificates", label: t("projects.certificates") },
-    { id: "positions", label: t("projects.positions") },
+  const projectTabs = [
+    {
+      id: "all",
+      label: t("projects.project_category.all"),
+      icon: <LayoutGrid size={16} />,
+    },
+    {
+      id: "website",
+      label: t("projects.project_category.websites"),
+      icon: <Monitor size={16} />,
+    },
+    {
+      id: "mobile",
+      label: t("projects.project_category.mobile"),
+      icon: <Smartphone size={16} />,
+    },
+    {
+      id: "ai",
+      label: t("projects.project_category.aiapps"),
+      icon: <Sparkles size={16} />,
+    },
+    {
+      id: "uiux",
+      label: t("projects.project_category.uiux"),
+      icon: <Figma size={16} />,
+    },
+    {
+      id: "other",
+      label: ar ? "أخرى" : "Other",
+      icon: <Briefcase size={16} />,
+    },
   ];
 
-  const projectTabs: {
-    id: ProjectCategory;
-    label: string;
-    icon: React.ReactNode;
-  }[] = [
-    { id: "all", label: t("projects.project_category.all"), icon: <LayoutGrid className="h-4 w-4" /> },
-    { id: "website", label: t("projects.project_category.websites"), icon: <Monitor className="h-4 w-4" /> },
-    { id: "mobile", label: t("projects.project_category.mobile"), icon: <Smartphone className="h-4 w-4" /> },
-    { id: "ai", label: t("projects.project_category.aiapps"), icon: <Sparkles className="h-4 w-4" /> },
-    { id: "uiux", label:t("projects.project_category.uiux"), icon: <Figma className="h-4 w-4" /> },
-  ];
+  // PROJECTS
 
-  useEffect(() => {
-    const fetchProjects = async () => {
+  const pq = useQuery({
+    queryKey: ["public-projects"],
+
+    retry: false,
+
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from("projects")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("created_at", {
+          ascending: false,
+        })
+        .abortSignal(signal)
+        .returns<Project[]>();
 
-      if (error) {
-        console.error("Error fetching projects:", error);
-      } else {
-        const projectsWithUrls = (data || []).map((project) => {
-          let imageUrl = null;
+      if (error) throw error;
 
-          if (project.image) {
-            const { data: publicUrlData } = supabase.storage
-              .from("project-images")
-              .getPublicUrl(project.image);
+      return data.map((project) => {
+        const type = project.type
+          ?.trim()
+          .toLowerCase();
 
-            imageUrl = publicUrlData?.publicUrl || null;
-          }
+        return {
+          ...project,
 
-          return {
-            ...project,
-            imageUrl,
-            categoryLabel: (project.type || "website")
-              .toString()
-              .toLowerCase()
-              .trim(),
-          };
-        });
+          type:
+            type &&
+            [
+              "website",
+              "mobile",
+              "ai",
+              "uiux",
+            ].includes(type)
+              ? type
+              : "other",
 
-        setProjects(projectsWithUrls);
-      }
-    };
+          liveUrl: safeUrl(project.liveUrl),
 
-    fetchProjects();
-  }, []);
+          githubUrl: safeUrl(project.githubUrl),
 
-  useEffect(() => {
-    const fetchCertificates = async () => {
+          imageUrl: project.image
+            ? supabase.storage
+                .from("project-images")
+                .getPublicUrl(project.image)
+                .data.publicUrl
+            : null,
+        };
+      });
+    },
+  });
+
+  // CERTIFICATES
+
+  const cq = useQuery({
+    queryKey: ["public-certificates"],
+
+    enabled: activeTab === "certificates",
+
+    retry: false,
+
+    queryFn: async ({ signal }) => {
       const { data, error } = await supabase
         .from("certificates")
         .select("*")
-        .order("id", { ascending: false });
+        .order("id", {
+          ascending: false,
+        })
+        .abortSignal(signal)
+        .returns<Cert[]>();
 
-      if (error) {
-        console.error("Error fetching certificates:", error);
-      } else if (data) {
-        const certificatesWithUrls = data.map((cert) => {
-          const { data: publicUrlData } = supabase.storage
+      if (error) throw error;
+
+      return data
+        .filter((cert) => cert.image)
+        .map((cert) => {
+          const url = supabase.storage
             .from("Certificates")
-            .getPublicUrl(cert.image);
+            .getPublicUrl(cert.image)
+            .data.publicUrl;
 
           return {
-            id: cert.id,
-            title: cert.title,
-            imageUrl: publicUrlData.publicUrl,
-            issuer: cert.issuer || "Verified Certificate",
-            url: publicUrlData.publicUrl,
+            ...cert,
+            imageUrl: url,
+            url,
           };
         });
+    },
+  });
 
-        setCertificates(certificatesWithUrls);
-      }
-    };
+  const projects = useMemo(
+    () => pq.data ?? [],
+    [pq.data]
+  );
 
-    fetchCertificates();
-  }, []);
+  const certificates = cq.data ?? [];
 
-  // useEffect(() => {
-  //   const fetchPositions = async () => {
-  //     const { data, error } = await supabase
-  //       .from("positions")
-  //       .select("*")
-  //       .order("id", { ascending: false });
+  // RETRY BUTTON
 
-  //     if (error) {
-  //       console.error("Error fetching positions:", error);
-  //       setPositions([]);
-  //     } else {
-  //       setPositions(data || []);
-  //     }
-  //   };
+  const retry = (fn: () => void) => (
+    <div
+      role="alert"
+      className="text-center text-slate-900
+      dark:text-white"
+    >
+      {ar
+        ? "تعذر تحميل البيانات. "
+        : "Could not load. "}
 
-  //   fetchPositions();
-  // }, []);
+      <button
+        type="button"
+        className="underline text-blue-500"
+        onClick={fn}
+      >
+        {ar ? "إعادة المحاولة" : "Try again"}
+      </button>
+    </div>
+  );
+
+  // CERTIFICATE PREVIEW
+
+  const [previewFile, setPreviewFile] =
+    useState<{
+      url: string;
+      type: "image" | "pdf";
+    } | null>(null);
+
+  const dialog =
+    React.useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (previewFile) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    const element = dialog.current;
+
+    if (!previewFile || !element) return;
+
+    const previousOverflow =
+      document.body.style.overflow;
+
+    element.showModal();
+
+    document.body.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow = "unset";
+      element.close();
+
+      document.body.style.overflow =
+        previousOverflow;
     };
   }, [previewFile]);
 
