@@ -1033,7 +1033,7 @@ const handleDeleteCertificate = async (id: number) => {
             <Button
               size="sm"
               className="bg-red-500 text-white hover:bg-red-600 shrink-0 ml-2"
-              onClick={() => handleDeleteCertificate(cert.id, cert.image)}
+              onClick={() => handleDeleteCertificate(cert.id)}
             >
               <Trash2 className="h-4 w-4" />
             </Button>
