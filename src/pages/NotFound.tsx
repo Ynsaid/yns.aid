@@ -1,27 +1,30 @@
-import { useLocation } from "react-router-dom";
-import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
-const NotFound = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    console.error(
-      "404 Error: User attempted to access non-existent route:",
-      location.pathname
-    );
-  }, [location.pathname]);
+export default function NotFound() {
+  const ar =
+    useTranslation().i18n.dir() === "rtl";
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
-          Return to Home
-        </a>
-      </div>
-    </div>
-  );
-};
+    <main className="grid min-h-screen place-content-center gap-4 bg-background px-4 text-center text-foreground">
+      <h1 className="text-4xl font-bold">
+        404
+      </h1>
 
-export default NotFound;
+      <p>
+        {ar
+          ? "الصفحة غير موجودة"
+          : "Page not found"}
+      </p>
+
+      <Link
+        to="/"
+        className="text-blue-600 underline dark:text-blue-400"
+      >
+        {ar
+          ? "العودة للرئيسية"
+          : "Return home"}
+      </Link>
+    </main>
+  );
+}
