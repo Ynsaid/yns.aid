@@ -22,13 +22,13 @@ const About = () => {
                 <div className="text-6xl font-bold text-white">
                   <span className="text-blue-900 dark:text-white">+10</span>  
                 </div>
-                <div className="text-gray-600 dark:text-white text-xxl">{t("aboutme.projectsCompleted")}</div>
+                <div className="text-gray-600 dark:text-white text-xl">{t("aboutme.projectsCompleted")}</div>
               </div>
               <div className="text-center p-4 w-40 bg-black/5 dark:bg-white/5 rounded-lg backdrop-blur-sm ">
                 <div className="text-6xl font-bold ">
                 <span className="text-blue-900 dark:text-white">+3</span>  
                 </div>
-                <div className="text-gray-600 dark:text-white text-xxl">{t("aboutme.yearsExperience")}</div>
+                <div className="text-gray-600 dark:text-white text-xl">{t("aboutme.yearsExperience")}</div>
               </div>
               
             </div>
@@ -37,10 +37,10 @@ const About = () => {
 
           <div className="relative flex justify-center items-center">
             {/* Animated Glow Background */}
-            <div className="absolute w-[360px] h-[360px] bg-gradient-to-tr from-blue-500 via-blue-500 to-blue-500 blur-3xl opacity-20 animate-pulse rounded-xl"></div>
+            <div className="absolute w-full max-w-[360px] aspect-square bg-gradient-to-tr from-blue-500 via-blue-500 to-blue-500 blur-3xl opacity-20 animate-pulse rounded-xl"></div>
 
          
-            <div className="relative w-80 h-80 animate-float">
+            <div className="relative w-full max-w-xs aspect-square animate-float">
               <img
   src={Me}
   alt="Younes Aid"
