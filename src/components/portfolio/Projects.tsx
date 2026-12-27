@@ -1,5 +1,3 @@
-"use client";
-
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -14,7 +12,7 @@ import {
   LayoutGrid,
   Sparkles,
   Monitor,
-  Smartphone ,
+  Smartphone,
   Figma,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -116,12 +114,10 @@ const Portfolio = () => {
     },
     {
       id: "other",
-      label: ar ? "أخرى" : "Other",
+      label: t("projects.other"),
       icon: <Briefcase size={16} />,
     },
   ];
-
-  // PROJECTS
 
   const pq = useQuery({
     queryKey: ["public-projects"],
@@ -174,8 +170,6 @@ const Portfolio = () => {
     },
   });
 
-  // CERTIFICATES
-
   const cq = useQuery({
     queryKey: ["public-certificates"],
 
@@ -219,8 +213,6 @@ const Portfolio = () => {
 
   const certificates = cq.data ?? [];
 
-  // RETRY BUTTON
-
   const retry = (fn: () => void) => (
     <div
       role="alert"
@@ -241,12 +233,11 @@ const Portfolio = () => {
     </div>
   );
 
-  // CERTIFICATE PREVIEW
-
   const [previewFile, setPreviewFile] =
     useState<{
       url: string;
       type: "image" | "pdf";
+      title: string;
     } | null>(null);
 
   const dialog =
@@ -287,8 +278,8 @@ const Portfolio = () => {
       : false;
 
     const category = projectTabs.find(
-  (item) => item.id === project.type
-)?.label;
+      (item) => item.id === project.type
+    )?.label;
 
     return (
       <div
@@ -313,11 +304,15 @@ const Portfolio = () => {
           <img
             src={project.imageUrl}
             alt={project.title}
+            loading="lazy"
+            decoding="async"
             className="w-full h-44 object-cover"
           />
         ) : (
           <div className="w-full h-44 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-            <span className="text-gray-400 text-sm">No Image</span>
+            <span className="text-gray-600 dark:text-gray-300 text-sm">
+              {t("projects.noImage")}
+            </span>
           </div>
         )}
 
@@ -353,13 +348,9 @@ const Portfolio = () => {
                 size="sm"
                 className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs"
                 onClick={() =>
-  window.open(
-    project.liveUrl,
-    "_blank",
-    "noopener,noreferrer"
-  )
-}
-                aria-label="Redirect to Live Project Button"
+                  window.open(project.liveUrl, "_blank", "noopener,noreferrer")
+                }
+                aria-label={`${t("projects.live")} · ${project.title}`}
               >
                 <ExternalLink className="h-3 w-3 mr-1" />
                 {t("projects.live")}
@@ -372,13 +363,9 @@ const Portfolio = () => {
                 variant="outline"
                 className="border-gray-300 dark:border-white/20 bg-white dark:bg-black text-black dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 text-xs"
                 onClick={() =>
-  window.open(
-    project.githubUrl,
-    "_blank",
-    "noopener,noreferrer"
-  )
-}
-                aria-label="Redirect to Github Project Button"
+                  window.open(project.githubUrl, "_blank", "noopener,noreferrer")
+                }
+                aria-label={t("projects.source", { title: project.title })}
               >
                 <Github className="h-3 w-3" />
               </Button>
@@ -405,6 +392,7 @@ const Portfolio = () => {
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={`${
                     activeTab === tab.id
@@ -414,7 +402,7 @@ const Portfolio = () => {
                   style={{
                     WebkitTapHighlightColor: "transparent",
                   }}
-                  aria-label="Set active tab button"
+                  aria-pressed={activeTab === tab.id}
                 >
                   {activeTab === tab.id && (
                     <motion.div
@@ -444,13 +432,14 @@ const Portfolio = () => {
                 {projectTabs.map((tab) => (
                   <button
                     key={tab.id}
+                    type="button"
                     onClick={() => setProjectCategory(tab.id)}
                     className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border transition-all text-sm ${
                       projectCategory === tab.id
                         ? "bg-blue-600 text-white border-blue-600"
                         : "bg-white dark:bg-slate-900 text-black dark:text-white border-gray-200 dark:border-white/10 hover:border-blue-400"
                     }`}
-                    aria-label="Set Active Category Project Button"
+                    aria-pressed={projectCategory === tab.id}
                   >
                     {tab.icon}
                     {tab.label}
@@ -466,12 +455,12 @@ const Portfolio = () => {
               </div>
 
               {pq.isError || pq.isPaused ? (
-  retry(() => void pq.refetch())
-) : pq.isPending ? (
-  <p className="text-center">
-    {ar ? "جارٍ تحميل المشاريع..." : "Loading..."}
-  </p>
-) : filteredProjects.length > 0 ? (
+                retry(() => void pq.refetch())
+              ) : pq.isPending ? (
+                <p className="text-center">
+                  {ar ? "جارٍ تحميل المشاريع..." : "Loading..."}
+                </p>
+              ) : filteredProjects.length > 0 ? (
                 useSlider ? (
                   <div className="relative">
                     <Swiper
@@ -513,7 +502,7 @@ const Portfolio = () => {
                 )
               ) : (
                 <p className="text-center text-xl text-black dark:text-white mt-10">
-                  No projects in this category yet.
+                  {t("projects.empty")}
                 </p>
               )}
             </motion.div>
@@ -526,28 +515,25 @@ const Portfolio = () => {
               transition={{ duration: 0.3 }}
             >
               {cq.isError || cq.isPaused ? (
-  retry(() => void cq.refetch())
-) : cq.isPending ? (
-  <p className="text-center">
-    {ar ? "جارٍ تحميل الشهادات..." : "Loading..."}
-  </p>
-) : certificates.length > 0 ? (
+                retry(() => void cq.refetch())
+              ) : cq.isPending ? (
+                <p className="text-center">
+                  {ar ? "جارٍ تحميل الشهادات..." : "Loading..."}
+                </p>
+              ) : certificates.length > 0 ? (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                   {certificates.map((cert) => {
-                    const isPdf = cert.image
-  .toLowerCase()
-  .endsWith(".pdf");
+                    const isPdf = cert.image.toLowerCase().endsWith(".pdf");
+                    const openPreview = () => setPreviewFile({
+                      url: cert.url,
+                      title: cert.title,
+                      type: isPdf ? "pdf" : "image",
+                    });
 
                     return (
                       <div
                         key={cert.id || cert.title}
                         className="bg-gray-100 dark:bg-gray-950 rounded-lg shadow-md overflow-hidden flex flex-col hover:shadow-xl hover:-translate-y-1 transition-all duration-300 max-w-sm mx-auto w-full border border-gray-100 dark:border-gray-800 relative group aspect-[4/3] cursor-pointer"
-                        onClick={() =>
-                          setPreviewFile({
-                            url: cert.url,
-                            type: isPdf ? "pdf" : "image",
-                          })
-                        }
                       >
                         {isPdf ? (
                           <div className="w-full h-full bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 flex flex-col items-center justify-center relative z-0">
@@ -560,6 +546,8 @@ const Portfolio = () => {
                           <img
                             src={cert.imageUrl}
                             alt={cert.title}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover relative z-0 group-hover:scale-105 transition-transform duration-500"
                           />
                         ) : (
@@ -575,27 +563,24 @@ const Portfolio = () => {
 
                           <div className="flex justify-between items-center gap-2">
                             <p className="text-gray-300 text-xs line-clamp-1">
-                              {cert.issuer || (ar ? "شهادة" : "Certificate")}
+                              {cert.issuer || t("projects.certificate")}
                             </p>
 
                             {cert.url && (
                               <Button
                                 size="sm"
-                                className="h-7 px-3 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-medium rounded-full flex items-center gap-1 shrink-0"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setPreviewFile({
-                                    url: cert.url,
-                                    type: isPdf ? "pdf" : "image",
-                                  });
-                                }}
+                                className="after:absolute after:inset-0 h-7 px-3 bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-medium rounded-full flex items-center gap-1 shrink-0"
+                                type="button"
+                                aria-haspopup="dialog"
+                                aria-label={`${t("projects.view")} · ${cert.title}`}
+                                onClick={openPreview}
                               >
                                 {isPdf ? (
                                   <FileText className="h-3 w-3" />
                                 ) : (
                                   <ImageIcon className="h-3 w-3" />
                                 )}
-                                Read
+                                {t("projects.view")}
                               </Button>
                             )}
                           </div>
@@ -628,8 +613,7 @@ const Portfolio = () => {
         </div>
       </section>
 
-   
-          {previewFile && (
+      {previewFile && (
         <dialog
           ref={dialog}
           onCancel={() => setPreviewFile(null)}
@@ -638,11 +622,7 @@ const Portfolio = () => {
               setPreviewFile(null);
             }
           }}
-          aria-label={
-            ar
-              ? "معاينة الشهادة"
-              : "Certificate preview"
-          }
+          aria-label={`${t("projects.preview")} · ${previewFile.title}`}
           className="m-auto w-[92vw] max-w-5xl
           rounded-xl p-0 backdrop:bg-black/75"
         >
@@ -662,15 +642,13 @@ const Portfolio = () => {
             {previewFile.type === "pdf" ? (
               <iframe
                 src={previewFile.url}
-                title="PDF"
+                title={previewFile.title}
                 className="h-[75vh] w-full"
               />
             ) : (
               <img
                 src={previewFile.url}
-                alt={
-                  ar ? "الشهادة" : "Certificate"
-                }
+                alt={previewFile.title}
                 className="mx-auto max-h-[75vh]
                 object-contain"
               />
@@ -681,8 +659,5 @@ const Portfolio = () => {
     </>
   );
 };
-      
 
 export default Portfolio;
-
-

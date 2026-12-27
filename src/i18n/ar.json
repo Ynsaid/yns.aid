@@ -42,6 +42,13 @@
     "design": "تصميم"
   },
   "projects": {
+    "noImage": "بدون صورة",
+    "empty": "لا توجد مشاريع في هذا التصنيف بعد.",
+    "view": "عرض",
+    "source": "عرض مشروع {{title}} على GitHub",
+    "other": "أخرى",
+    "preview": "معاينة الشهادة",
+    "certificate": "شهادة",
     "title": "المشاريع",
     "positions": "مناصب العمل السابقة",
     "certificates": "الشهادات",

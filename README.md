@@ -8,7 +8,7 @@ Built with React, TypeScript, and Vite, the website combines an interactive publ
 
 The portfolio presents my background, services, technical skills, and selected work in one place.
 
-Portfolio content is connected to Supabase, allowing projects, skills, and certificates to be updated through the dashboard rather than edited directly in the source code.
+Portfolio content is connected to Supabase, so the dashboard can manage projects, skills, and certificates.
 
 The application also includes an EmailJS contact form and a floating WhatsApp consultation link.
 
@@ -20,11 +20,12 @@ The application also includes an EmailJS contact form and a floating WhatsApp co
 - About section with profile information.
 - Services overview.
 - Skills section connected to Supabase.
-- Project gallery with category filters:
+- Project gallery with the following filters
   - Websites
   - Mobile applications
   - AI applications
   - UI/UX design
+  - Other
 - Project cards with technology tags, live links, and GitHub links.
 - Responsive project grid with a Swiper carousel for larger collections.
 - Certificate gallery with image and PDF previews.
@@ -42,14 +43,13 @@ The application also includes an EmailJS contact form and a floating WhatsApp co
 ### Administration
 
 - Authentication through Supabase Auth.
-- Client-side protected dashboard route.
+- Dashboard access requires a session and an administrator check.
 - Skills creation, editing, and deletion.
 - Project creation, editing, and deletion.
 - Project image uploads to Supabase Storage.
 - English and Arabic project descriptions.
 - Certificate uploads and deletion.
-- Dashboard access to stored messages.
-- Visitor totals and charts:
+- Page views, including repeat visits, with two charts
   - Monthly activity for the current year.
   - Daily activity for the current month.
 - Sign-out functionality.
@@ -79,7 +79,7 @@ The application also includes an EmailJS contact form and a floating WhatsApp co
 | --- | --- |
 | `/` | Public portfolio |
 | `/login` | Authentication page |
-| `/admin` | Authenticated management dashboard |
+| `/admin` | Administrator dashboard |
 | `/update-password` | Password update page |
 | Any unmatched route | Not-found page |
 
@@ -132,7 +132,7 @@ yns.aid/
 ### 1. Clone the repository
 
 ```bash
-git clone [https://github.com/Ynsaid/yns.aid.git](https://github.com/Ynsaid/yns.aid.git)
+git clone https://github.com/Ynsaid/yns.aid.git
 cd yns.aid
 ```
 
@@ -144,7 +144,7 @@ npm ci
 
 ### 3. Configure environment variables
 
-Create a `.env.local` file in the project root:
+Create a `.env.local` file in the project root. Both Supabase values are required to build. The last three variables enable the EmailJS contact form.
 
 ```env
 VITE_SUPABASE_URL=your_supabase_project_url
@@ -163,7 +163,7 @@ VITE_PUBLIC_KEY=your_emailjs_public_key
 | `VITE_TEMPLATE` | EmailJS contact form template identifier |
 | `VITE_PUBLIC_KEY` | EmailJS public key |
 
-The contact form sends these template fields:
+EmailJS receives the following template fields. The application does not store messages in Supabase or display an inbox in the dashboard.
 
 ```text
 user_name
@@ -179,7 +179,7 @@ Configure the corresponding variables in your EmailJS template.
 npm run dev
 ```
 
-The development server is configured to use:
+The default local address is shown below.
 
 ```text
 http://localhost:8080
@@ -193,19 +193,20 @@ The frontend expects an existing Supabase backend.
 
 ### Database Tables
 
-The application references the following table names:
+The application uses the tables below.
 
 | Table | Purpose |
 | --- | --- |
 | `skills` | Skill names, categories, and proficiency levels |
 | `projects` | Project details and associated links |
 | `certificates` | Certificate metadata and storage filenames |
-| `messages` | Messages displayed in the administration dashboard |
 | `Visitors` | Visit records used by dashboard statistics |
 
 Preserve the exact table names, including the capitalization of `Visitors`.
 
-Project data includes fields such as:
+A home page visit inserts only `user_agent` into `Visitors`. The database must supply `visited_at` with a timestamp default. Any other required columns need defaults or automatic values. The charts count page views, including multiple visits from the same person.
+
+The project gallery uses these fields.
 
 ```text
 id
@@ -222,7 +223,7 @@ created_at
 
 ### Storage Buckets
 
-The application references these bucket names:
+Use these case-sensitive bucket IDs.
 
 ```text
 project-images
@@ -237,19 +238,29 @@ Certificates
 
 Create and configure the appropriate account in Supabase Auth before using the administration dashboard.
 
-The React protected route checks whether a user is authenticated. Database authorization must also be enforced through Supabase Row Level Security and Storage policies.
+The protected route calls `public.yns_is_portfolio_admin()` without arguments for the signed-in user. It loads the admin page only for a boolean `true` result. Allow the application’s `/update-password` URL in the Supabase Auth redirect settings for each trusted origin.
 
-Do not rely on the frontend route guard alone to protect administrative data or write operations.
+Run [review-access.sql](supabase/review-access.sql) in the Supabase SQL Editor to inspect the deployed project. This read-only query reports metadata about tables, policies, grants, buckets, visitor columns, and the admin function. It does not change any settings. Review the policy conditions as well as grants and test the expected behavior with separate roles in a staging project.
 
-Only authorized administrators should be allowed to create, update, or delete portfolio content.
+| Resource | Guest or signed-in non-admin | Administrator |
+| --- | --- | --- |
+| `skills`, `projects`, `certificates` | Read published content | Read and manage content |
+| `Visitors` | Submit a page view without reading other visits | Read statistics |
+| `project-images`, `Certificates` | Download published assets | Manage assets in these two buckets |
+
+Enable RLS for the public tables and restrict management operations to administrators. Check that `storage.objects` policies limit writes to the intended bucket IDs and roles. Public bucket URLs expose files to anyone with the link. Keep private documents out of these buckets. Review who may change administrator membership separately.
+
+- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
 
 ## Available Scripts
 
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start the Vite development server |
-| `npm run build` | Generate the production build |
-| `npm run build:dev` | Build using development mode |
+| `npm run typecheck` | Check TypeScript for the app and Vite config |
+| `npm run build` | Run type checks and generate the production build |
+| `npm run build:dev` | Run type checks and build using development mode |
 | `npm run preview` | Preview the build locally |
 | `npm run lint` | Run ESLint |
 
@@ -259,13 +270,9 @@ Only authorized administrators should be allowed to create, update, or delete po
 npm run build
 ```
 
-The generated application is placed in:
+Vite writes the generated files to `dist/`.
 
-```text
-dist/
-```
-
-Preview the build with:
+To preview that build locally, run the following command.
 
 ```bash
 npm run preview
@@ -306,7 +313,7 @@ When deploying to another static hosting provider, configure an SPA fallback so 
 ## Security Notes
 
 - Never place a Supabase service-role key or other privileged credentials in frontend code.
-- Treat client-side route protection as a user-interface mechanism, not as backend authorization.
+- Enforce administrator permissions in the database and Storage policies.
 - Review database and Storage policies before exposing administrative functionality.
 - Configure the appropriate usage restrictions for the EmailJS integration.
 

@@ -1,5 +1,3 @@
-
-import React from 'react';
 import Hero from '@/components/portfolio/Hero';
 import About from '@/components/portfolio/About';
 import Skills from '@/components/portfolio/Skills';
@@ -9,11 +7,13 @@ import Navbar from '@/components/portfolio/Navbar';
 import Services from '@/components/portfolio/Services';
 import MouseGlow from '@/components/portfolio/MouseGlow';
 import useTrackVisitor from "@/components/portfolio/UseTrackVisitor";
+
 const Index = () => {
-    useTrackVisitor();
+  useTrackVisitor();
+
   return (
-       <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom right, #001C41, #194994, #001C41)' }}>
-      <MouseGlow /> 
+    <div className="min-h-screen" style={{ background: 'linear-gradient(to bottom right, #001C41, #194994, #001C41)' }}>
+      <MouseGlow />
       <Navbar />
       <Hero />
       <About />

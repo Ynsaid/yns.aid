@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { Menu, X, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useTheme } from "@/contexts/ThemeContext";
+import { useTheme } from "@/hooks/use-theme";
 
 const navItems = [
   { key: "home", href: "#home" },
@@ -20,6 +20,8 @@ const Navbar = () => {
   const [activeKey, setActiveKey] = useState("home");
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
   const { t, i18n } = useTranslation();
+  const ar = i18n.dir() === "rtl";
+  const activeLanguage = (i18n.resolvedLanguage || i18n.language).split("-")[0];
 
   const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
@@ -52,32 +54,32 @@ const Navbar = () => {
   }, []);
 
   useLayoutEffect(() => {
-  let active = true;
+    let active = true;
 
-  const update = () => {
-    const element = linkRefs.current[activeKey];
+    const update = () => {
+      const element = linkRefs.current[activeKey];
 
-    if (!active || !element) return;
+      if (!active || !element) return;
 
-    setPill({
-      left: element.offsetLeft,
-      width: element.offsetWidth,
-      ready: true,
-    });
-  };
+      setPill({
+        left: element.offsetLeft,
+        width: element.offsetWidth,
+        ready: true,
+      });
+    };
 
-  update();
+    update();
 
-  document.fonts?.ready.then(update);
+    document.fonts?.ready.then(update);
 
-  window.addEventListener("resize", update);
+    window.addEventListener("resize", update);
 
-  return () => {
-    active = false;
+    return () => {
+      active = false;
 
-    window.removeEventListener("resize", update);
-  };
-}, [activeKey, i18n.language]);
+      window.removeEventListener("resize", update);
+    };
+  }, [activeKey, i18n.language]);
 
 
   const renderControls = () => (
@@ -90,9 +92,11 @@ const Navbar = () => {
           <button
             key={lang.code}
             type="button"
+            lang={lang.code}
+            aria-pressed={activeLanguage === lang.code}
             onClick={() => i18n.changeLanguage(lang.code)}
             className={`px-4 py-1.5 text-sm font-medium rounded-full transition-all duration-300 ${
-              (i18n.resolvedLanguage || i18n.language).split("-")[0] === lang.code
+              activeLanguage === lang.code
                 ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md"
                 : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             }`}
@@ -108,7 +112,11 @@ const Navbar = () => {
         type="button"
         onClick={toggleTheme}
         className="p-2 flex items-center justify-center rounded-full text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-700/50 transition-all duration-300"
-        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        aria-label={
+          isDark
+            ? (ar ? "تفعيل الوضع الفاتح" : "Switch to light mode")
+            : (ar ? "تفعيل الوضع الداكن" : "Switch to dark mode")
+        }
       >
         {isDark ? (
           <Sun className="w-5 h-5 text-yellow-500 dark:text-yellow-400" />
@@ -134,7 +142,7 @@ const Navbar = () => {
           {/* Desktop Navigation with sliding bubble */}
           <div
             dir={i18n.dir()}
-            className="hidden md:flex relative items-center gap-1 rounded-full p-1 bg-gray-100/60 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/50 backdrop-blur-md"
+            className="hidden lg:flex relative items-center gap-1 rounded-full p-1 bg-gray-100/60 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-700/50 backdrop-blur-md"
           >
             <span
               aria-hidden="true"
@@ -166,10 +174,10 @@ const Navbar = () => {
           </div>
 
           {/* Desktop Language and Theme Controls */}
-          <div className="hidden md:flex">{renderControls()}</div>
+          <div className="hidden lg:flex">{renderControls()}</div>
 
           {/* Mobile Menu Button */}
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <Button
               type="button"
               variant="ghost"
@@ -177,7 +185,9 @@ const Navbar = () => {
               onClick={() => setIsOpen((prev) => !prev)}
               className="text-black dark:text-white hover:bg-gray-300/50 dark:hover:bg-white/10"
               aria-label={
-                isOpen ? "Close navigation menu" : "Open navigation menu"
+                isOpen
+                  ? (ar ? "إغلاق قائمة التنقل" : "Close navigation menu")
+                  : (ar ? "فتح قائمة التنقل" : "Open navigation menu")
               }
               aria-expanded={isOpen}
             >
@@ -188,7 +198,7 @@ const Navbar = () => {
 
         {/* Mobile Navigation Dropdown */}
         {isOpen && (
-          <div className="md:hidden animate-fade-in">
+          <div className="lg:hidden animate-fade-in">
             <div
               dir={i18n.dir()}
               className="px-2 pt-2 pb-4 space-y-2 sm:px-3 bg-white/90 dark:bg-black/40 backdrop-blur-md rounded-lg mb-4 shadow-lg border border-gray-200 dark:border-white/10 transition-colors duration-300"

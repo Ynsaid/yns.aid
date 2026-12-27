@@ -1,4 +1,3 @@
-"use client";
 import { useTranslation } from "react-i18next";
 import { useReducedMotion } from "framer-motion";
 import { AiOutlineWhatsApp } from "react-icons/ai";
@@ -28,8 +27,8 @@ const Hero = () => {
     document
       .getElementById("portfolio")
       ?.scrollIntoView({
-  behavior: reduce ? "auto" : "smooth",
-});
+        behavior: reduce ? "auto" : "smooth",
+      });
   };
 
   return (
@@ -42,22 +41,17 @@ const Hero = () => {
           <h1 className="text-5xl md:text-7xl font-bold text-black dark:text-white mb-6">
             {t("hero.welcome")}{" "}
             <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
-            {reduce ? (
-  t("hero.name")
-) : (
-  <TypeAnimation
-    key={i18n.language}
-    sequence={[
-      t("hero.name"),
-      2000,
-      "",
-      100,
-    ]}
-    wrapper="span"
-    speed={50}
-    repeat={Infinity}
-  />
-)}
+              {reduce ? (
+                t("hero.name")
+              ) : (
+                <TypeAnimation
+                  key={i18n.language}
+                  sequence={[t("hero.name"), 2000, "", 100]}
+                  wrapper="span"
+                  speed={50}
+                  repeat={Infinity}
+                />
+              )}
             </span>
           </h1>
 
@@ -73,7 +67,6 @@ const Hero = () => {
              before:absolute before:top-0 before:left-[-120%] before:h-full before:w-[80px]
              before:bg-[linear-gradient(120deg,transparent_20%,rgba(255,255,255,0.45)_50%,transparent_80%)]
              before:animate-[glare_1.5s_linear_infinite]"
-              aria-label="Go to see Project Button"
             >
               <span className="relative z-10">{t("hero.seework")}</span>
             </Button>
@@ -85,7 +78,6 @@ const Hero = () => {
                   size="lg"
                   variant="outline"
                   className="w-full sm:w-auto border-blue-300/60 dark:bg-white text-black dark:text-black hover:bg-blue-500/20 hover:text-black dark:hover:text-black hover:border-blue-300/50"
-                  aria-label="Download CV Button"
                 >
                   <Download className="h-4 w-4 mr-2" />
                   {t("hero.downloadcv")}
@@ -104,7 +96,7 @@ const Hero = () => {
                     download="cv.pdf"
                   >
                     <FileText className="h-4 w-4 mr-2" />
-                    CV - UI/UX Desinger
+                    CV - UI/UX Designer
                   </a>
                 </DropdownMenuItem>
 

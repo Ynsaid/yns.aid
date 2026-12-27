@@ -42,6 +42,13 @@
     "design": "UI/UX Design"
   },
   "projects": {
+    "noImage": "No image",
+    "empty": "No projects in this category yet.",
+    "view": "View",
+    "source": "View {{title}} on GitHub",
+    "other": "Other",
+    "preview": "Certificate preview",
+    "certificate": "Certificate",
     "title": "Projects",
     "positions": "Positions",
     "certificates": "Certificates",
