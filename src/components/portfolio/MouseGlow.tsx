@@ -1,29 +1,79 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useRef } from "react";
 
-const MouseGlow = () => {
-  const [position, setPosition] = useState({ x: 0, y: 0 });
+export default function MouseGlow() {
+  const glow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setPosition({ x: e.clientX, y: e.clientY });
+    const el = glow.current;
+
+    if (!el) return;
+
+    const media = window.matchMedia(
+      "(pointer: fine) and (prefers-reduced-motion: no-preference)"
+    );
+
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+
+    const move = (event: MouseEvent) => {
+      x = event.clientX - 120;
+      y = event.clientY - 120;
+
+      if (frame) return;
+
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+
+        el.style.transform =
+          `translate3d(${x}px,${y}px,0)`;
+      });
     };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+
+    const stop = () => {
+      window.removeEventListener(
+        "mousemove",
+        move
+      );
+
+      cancelAnimationFrame(frame);
+
+      frame = 0;
+
+      el.style.transform =
+        "translate(-100%, -100%)";
+    };
+
+    const sync = () => {
+      stop();
+
+      if (media.matches) {
+        window.addEventListener(
+          "mousemove",
+          move
+        );
+      }
+    };
+
+    sync();
+
+    media.addEventListener("change", sync);
+
+    return () => {
+      stop();
+
+      media.removeEventListener(
+        "change",
+        sync
+      );
+    };
   }, []);
 
   return (
     <div
-      className="fixed top-0 left-0 w-full h-full pointer-events-none z-[50]"
-    >
-      <div
-  
-        className="absolute top-0 left-0 w-60 h-60 bg-blue-500 opacity-30 rounded-full blur-3xl transition-transform duration-100"
-        style={{
-          transform: `translate(${position.x - 120}px, ${position.y - 120}px)`,
-        }}
-      ></div>
-    </div>
+      ref={glow}
+      aria-hidden="true"
+      className="pointer-events-none fixed left-0 top-0 z-30 h-60 w-60 rounded-full bg-blue-500 opacity-30 blur-3xl"
+    />
   );
-};
-
-export default MouseGlow;
+}
