@@ -23,13 +23,6 @@ import { TypeAnimation } from "react-type-animation";
 const Hero = () => {
   const { t, i18n } = useTranslation();
   const reduce = useReducedMotion();
-  const goToProjects = () => {
-    document
-      .getElementById("portfolio")
-      ?.scrollIntoView({
-        behavior: reduce ? "auto" : "smooth",
-      });
-  };
 
   return (
     <section
@@ -62,13 +55,15 @@ const Hero = () => {
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
             <Button
               size="lg"
-              onClick={goToProjects}
+              asChild
               className="relative overflow-hidden bg-gradient-to-r from-blue-600 to-cyan-600 text-white border-0 px-6 py-3
              before:absolute before:top-0 before:left-[-120%] before:h-full before:w-[80px]
              before:bg-[linear-gradient(120deg,transparent_20%,rgba(255,255,255,0.45)_50%,transparent_80%)]
              before:animate-[glare_1.5s_linear_infinite]"
             >
-              <span className="relative z-10">{t("hero.seework")}</span>
+              <a href="#portfolio">
+                <span className="relative z-10">{t("hero.seework")}</span>
+              </a>
             </Button>
 
             {/* CV Dropdown */}

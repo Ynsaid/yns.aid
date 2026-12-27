@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useLayoutEffect, useRef } from "react";
 import { Menu, X, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
@@ -16,7 +16,7 @@ const navItems = [
 const Navbar = () => {
   const { isDark, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const progressBar = useRef<HTMLDivElement>(null);
   const [activeKey, setActiveKey] = useState("home");
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
   const { t, i18n } = useTranslation();
@@ -25,30 +25,69 @@ const Navbar = () => {
 
   const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
 
-  // Scroll progress
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const sections = navItems.flatMap((item) => {
+      const element = document.querySelector<HTMLElement>(item.href);
+      return element ? [{ ...item, element }] : [];
+    });
+
+    if (sections.length === 0) return;
+
+    const last = sections[sections.length - 1];
+    const initialTarget = sections.find((item) => item.href === window.location.hash);
+    const initialScroll = new AbortController();
+    let scrollMargin = 0;
+
+    if (initialTarget) {
+      const release = () => initialScroll.abort();
+      for (const event of ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"]) {
+        window.addEventListener(event, release, { passive: true, signal: initialScroll.signal });
+      }
+    }
+
     const handleScroll = () => {
       const scrollTop = window.scrollY;
-      const scrollHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const progress =
-        scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
-      setScrollProgress(Math.min(100, Math.max(0, progress)));
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const atBottom = maxScroll > 0 && scrollTop >= maxScroll - 1;
+      const marker = Math.max(scrollMargin + 1, Math.min(window.innerHeight * 0.35, 240));
+      const current = atBottom
+        ? sections.find(({ href, element }) =>
+            href === window.location.hash && element.getBoundingClientRect().top >= scrollMargin - 1
+          )
+        : sections.find(({ element }) => element.getBoundingClientRect().bottom > marker);
+
+      setActiveKey((current ?? last).key);
+
+      if (progressBar.current) {
+        const progress = maxScroll > 0 ? scrollTop / maxScroll : 0;
+        progressBar.current.style.transform = `scaleX(${Math.min(1, Math.max(0, progress))})`;
+      }
     };
 
-    handleScroll();
+    const handleLayout = () => {
+      scrollMargin = parseFloat(getComputedStyle(sections[0].element).scrollMarginTop) || 0;
+      if (initialTarget && !initialScroll.signal.aborted && initialTarget.href === window.location.hash) {
+        initialTarget.element.scrollIntoView({ behavior: "instant" });
+      }
+      handleScroll();
+    };
+
+    handleLayout();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
+    window.addEventListener("hashchange", handleScroll);
+    window.addEventListener("resize", handleLayout);
 
     const observer =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(handleScroll)
+        ? new ResizeObserver(handleLayout)
         : null;
-    observer?.observe(document.body);
+    sections.forEach(({ element }) => observer?.observe(element));
 
     return () => {
+      initialScroll.abort();
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
+      window.removeEventListener("hashchange", handleScroll);
+      window.removeEventListener("resize", handleLayout);
       observer?.disconnect();
     };
   }, []);
@@ -146,7 +185,7 @@ const Navbar = () => {
           >
             <span
               aria-hidden="true"
-              className="absolute top-1 bottom-1 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600 shadow-md transition-all duration-500 ease-out motion-reduce:transition-none"
+              className="pointer-events-none absolute top-1 bottom-1 rounded-full bg-gradient-to-r from-blue-600 to-cyan-600 shadow-md transition-all duration-500 ease-out motion-reduce:transition-none"
               style={{
                 left: pill.left,
                 width: pill.width,
@@ -161,7 +200,7 @@ const Navbar = () => {
                   linkRefs.current[item.key] = el;
                 }}
                 href={item.href}
-                onClick={() => setActiveKey(item.key)}
+                aria-current={activeKey === item.key ? "location" : undefined}
                 className={`relative z-10 px-4 py-1.5 text-sm font-medium rounded-full transition-colors duration-300 ${
                   activeKey === item.key
                     ? "text-white"
@@ -198,7 +237,7 @@ const Navbar = () => {
 
         {/* Mobile Navigation Dropdown */}
         {isOpen && (
-          <div className="lg:hidden animate-fade-in">
+          <div className="lg:hidden max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain animate-fade-in">
             <div
               dir={i18n.dir()}
               className="px-2 pt-2 pb-4 space-y-2 sm:px-3 bg-white/90 dark:bg-black/40 backdrop-blur-md rounded-lg mb-4 shadow-lg border border-gray-200 dark:border-white/10 transition-colors duration-300"
@@ -208,10 +247,8 @@ const Navbar = () => {
                   <a
                     key={item.key}
                     href={item.href}
-                    onClick={() => {
-                      setActiveKey(item.key);
-                      setIsOpen(false);
-                    }}
+                    aria-current={activeKey === item.key ? "location" : undefined}
+                    onClick={() => setIsOpen(false)}
                     className={`block px-3 py-2 rounded-md transition-all duration-300 ${
                       activeKey === item.key
                         ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-md"
@@ -238,7 +275,7 @@ const Navbar = () => {
       >
         <div
           className="h-full w-full origin-left bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-400 transition-transform duration-150 ease-out motion-reduce:transition-none"
-          style={{ transform: `scaleX(${scrollProgress / 100})` }}
+          ref={progressBar}
         />
       </div>
     </nav>
