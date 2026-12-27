@@ -42,19 +42,22 @@ const Hero = () => {
           <h1 className="text-5xl md:text-7xl font-bold text-black dark:text-white mb-6">
             {t("hero.welcome")}{" "}
             <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
-              <TypeAnimation
-                key={i18n.language}
-                sequence={[
-                  t("hero.name"), // Types Younes Aid
-                  2000, // Wait 2 seconds
-                  "", // Clears text
-                  100,
-                  t("hero.name"),
-                ]}
-                wrapper="span"
-                speed={50}
-                repeat={Infinity}
-              />
+            {reduce ? (
+  t("hero.name")
+) : (
+  <TypeAnimation
+    key={i18n.language}
+    sequence={[
+      t("hero.name"),
+      2000,
+      "",
+      100,
+    ]}
+    wrapper="span"
+    speed={50}
+    repeat={Infinity}
+  />
+)}
             </span>
           </h1>
 
