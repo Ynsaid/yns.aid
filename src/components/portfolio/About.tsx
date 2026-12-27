@@ -42,10 +42,14 @@ const About = () => {
          
             <div className="relative w-80 h-80 animate-float">
               <img
-                src={Me}
-                alt="Profile"
-                className="w-full h-full object-cover rounded-xl border-4 border-white/20 transition-transform duration-500 hover:scale-105"
-              />
+  src={Me}
+  alt="Younes Aid"
+  loading="lazy"
+  decoding="async"
+  width={320}
+  height={320}
+  className="w-full h-full object-cover rounded-xl border-4 border-white/20 transition-transform duration-500 hover:scale-105"
+/>
             </div>
           </div>
         </div>
