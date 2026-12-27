@@ -1,6 +1,6 @@
 "use client";
 import { useTranslation } from "react-i18next";
-import React from "react";
+import { useReducedMotion } from "framer-motion";
 import { AiOutlineWhatsApp } from "react-icons/ai";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,11 +23,13 @@ import { TypeAnimation } from "react-type-animation";
 
 const Hero = () => {
   const { t, i18n } = useTranslation();
-
+  const reduce = useReducedMotion();
   const goToProjects = () => {
     document
       .getElementById("portfolio")
-      ?.scrollIntoView({ behavior: "smooth" });
+      ?.scrollIntoView({
+  behavior: reduce ? "auto" : "smooth",
+});
   };
 
   return (
